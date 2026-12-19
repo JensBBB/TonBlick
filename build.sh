@@ -77,3 +77,10 @@ if [ "$ACTION" = "install" ]; then
   ditto "$APP" "$DEST"
   echo "Installiert: $DEST"
 fi
+
+# Immer genau eine aktuelle Zip im build-Ordner (zum Mitnehmen über die NAS aufs MacBook)
+if [ "$ACTION" = "install" ]; then
+  rm -f build/TonBlick-*.zip
+  ditto -c -k --keepParent "build/TonBlick.app" "build/TonBlick-$VERSION.zip"
+  echo "Zip: build/TonBlick-$VERSION.zip"
+fi
