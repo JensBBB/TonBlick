@@ -1,0 +1,112 @@
+import AppKit
+
+/// Zeichnet die Symbole für die Menüleiste als Vorlage (macOS färbt sie passend zu hell/dunkel).
+/// Schallplatte und Schallwelle gibt es nicht als SF Symbol, darum selbst gezeichnet (wie in AudioGrabber).
+enum MenuIcons {
+    /// Fertig gerasterte Bilder für die Menüleiste. Ein Bild mit Zeichen-Block würde macOS bei jedem Wechsel
+    /// mehrmals neu zeichnen (Layout, Aufnahme fürs Menüleisten-Glas); fertige Bitmaps sind billiger.
+    @MainActor private static var cache: [String: NSImage] = [:]
+    static let frames = 24
+
+    /// Bild Nummer `frame` (0..<frames) der Bewegung; eine Runde ist eine halbe Plattendrehung.
+    /// Mit `background` liegt das Symbol farbig in einer dunklen Kapsel (wie die Live-Aktivität von macOS),
+    /// sonst als Vorlage, die macOS passend zu hell/dunkel färbt.
+    @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool) -> NSImage {
+        let f = playing && !still ? frame % frames : 0
+        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)"
+        if let img = cache[key] { return img }
+        let phase = Double(f) / Double(frames) * 2   // Schallplatte: 24 Bilder = eine volle Drehung des Glanzes
+        let size = background ? NSSize(width: 38, height: 22) : NSSize(width: 17, height: 17)
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
+                                   bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                   colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        if background {
+            NSColor(white: 0.08, alpha: 0.78).setFill()
+            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: size.height / 2, yRadius: size.height / 2).fill()
+            let inner: CGFloat = 17
+            let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner)
+            let color = playing ? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1) : NSColor(white: 1, alpha: 0.8)
+            let tinted = NSImage(size: sym.size, flipped: false) { r in
+                sym.draw(in: r)
+                color.set()
+                r.fill(using: .sourceAtop)
+                return true
+            }
+            tinted.draw(in: NSRect(x: (size.width - inner) / 2, y: (size.height - inner) / 2, width: inner, height: inner))
+        } else {
+            image(symbol, phase: phase, playing: playing, still: still).draw(in: NSRect(origin: .zero, size: size))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let img = NSImage(size: size)
+        img.addRepresentation(rep)
+        img.isTemplate = !background
+        img.accessibilityDescription = playing ? "\(appName): Ton läuft" : appName
+        cache[key] = img
+        return img
+    }
+
+    @MainActor static func image(_ symbol: MenuSymbol, phase: Double, playing: Bool, still: Bool = false, size: CGFloat = 17) -> NSImage {
+        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
+            guard let ctx = NSGraphicsContext.current else { return true }
+            // In Einheiten von 17 zeichnen, auf die gewünschte Größe gestreckt
+            let t = NSAffineTransform(); t.scale(by: r.width / 17); t.concat()
+            switch symbol {
+            case .record: drawRecord(ctx, angle: -phase * .pi, shine: playing)
+            case .wave: drawWave(heights: waveHeights(phase: phase, playing: playing, still: still))
+            }
+            return true
+        }
+        img.isTemplate = true
+        img.accessibilityDescription = playing ? "\(appName): Ton läuft" : appName
+        return img
+    }
+
+    /// Platte mit Rillen, Etikett und Loch; beim Abspielen wandert ein ausgesparter Glanz mit dem Winkel
+    private static func drawRecord(_ ctx: NSGraphicsContext, angle: Double, shine: Bool) {
+        let c = NSPoint(x: 8.5, y: 8.5)
+        func ring(_ radius: CGFloat) -> NSBezierPath {
+            NSBezierPath(ovalIn: NSRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2))
+        }
+        NSColor.black.setFill()
+        ring(8).fill()
+        ctx.compositingOperation = .destinationOut
+        NSColor.black.setStroke()
+        for radius in [6.6, 5.2] as [CGFloat] {
+            let p = ring(radius); p.lineWidth = 0.6; p.stroke()
+        }
+        if shine {
+            let deg = CGFloat(angle * 180 / .pi)
+            let p = NSBezierPath()
+            p.appendArc(withCenter: c, radius: 7.1, startAngle: deg - 22, endAngle: deg + 22)
+            p.appendArc(withCenter: c, radius: 4.3, startAngle: deg + 22, endAngle: deg - 22, clockwise: true)
+            p.close(); p.fill()
+        }
+        let gap = ring(3.4); gap.lineWidth = 0.9; gap.stroke()
+        ring(0.9).fill()
+        ctx.compositingOperation = .sourceOver
+    }
+
+    /// Fünf Balken wie ein Pegel; Höhen 0…1
+    private static func drawWave(heights: [Double]) {
+        NSColor.black.setFill()
+        let w: CGFloat = 2.2, gap: CGFloat = 1.3
+        let total = CGFloat(heights.count) * w + CGFloat(heights.count - 1) * gap
+        var x = (17 - total) / 2
+        for h in heights {
+            let bar = max(2.2, CGFloat(h) * 15)
+            NSBezierPath(roundedRect: NSRect(x: x, y: (17 - bar) / 2, width: w, height: bar), xRadius: w / 2, yRadius: w / 2).fill()
+            x += w + gap
+        }
+    }
+
+    private static func waveHeights(phase: Double, playing: Bool, still: Bool) -> [Double] {
+        guard playing else { return [0.25, 0.45, 0.65, 0.45, 0.25] }
+        if still { return [0.55, 0.85, 1, 0.85, 0.55] }
+        // Ganzzahlige Vielfache von π, damit die Bewegung nach einer Runde (phase 0…2) nahtlos weiterläuft
+        let speeds = [2.0, 3.0, 5.0, 4.0, 2.0].map { $0 * .pi / 2 }, offsets = [0.0, 1.1, 2.3, 0.6, 3.1]
+        return (0..<5).map { i in 0.25 + 0.75 * abs(sin(phase * speeds[i] + offsets[i])) }
+    }
+}

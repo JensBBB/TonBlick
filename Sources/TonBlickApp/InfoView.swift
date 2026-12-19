@@ -1,0 +1,50 @@
+import SwiftUI
+
+/// Versionen und Änderungen, neueste zuerst
+let changelog: [(String, String, [String])] = [
+    ("1.0.0", "19.12.2026", [
+        "Erste Fassung: Symbol in der Menüleiste, das sich bewegt, sobald der Mac Ton abspielt – Musik, Videos im Browser, Anrufe.",
+        "Wählbar: Schallplatte (dreht sich) oder Schallwelle (schwingt wie ein Pegel), dunkle Kapsel als Hintergrund wie die Live-Aktivität, Tempo, ohne Ton still zeigen oder ausblenden.",
+        "Linksklick aufs Symbol: Cover, Titel, Künstler und Stand des laufenden Stücks mit den Knöpfen Zurück, Pause/Weiter und Vor. Rechtsklick: Menü.",
+        "Startet auf Wunsch beim Anmelden.",
+    ]),
+]
+
+/// Info-Fenster mit dem Änderungsverlauf
+struct InfoView: View {
+    @Environment(\.textScale) private var ts
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(appName) \(appVersion)").sf(TS.title3, .semibold)
+                    Text("Zeigt in der Menüleiste, wann der Mac Ton abspielt.").sf(TS.callout).foregroundStyle(.secondary)
+                }
+            }
+            .padding(20)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(changelog, id: \.0) { version, date, items in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("\(version) – \(date)").sf(TS.headline, .semibold)
+                            ForEach(items, id: \.self) { item in
+                                HStack(alignment: .top, spacing: 6) {
+                                    Text("•").foregroundStyle(Palette.accent)
+                                    Text(item).fixedSize(horizontal: false, vertical: true)
+                                }
+                                .sf(TS.body)
+                            }
+                        }
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .frame(width: 480 * ts, height: 360 * ts)
+        .tint(Palette.accent)
+    }
+}
