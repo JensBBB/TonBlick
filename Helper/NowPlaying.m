@@ -69,4 +69,6 @@ void tb_cmd(void *a, void *b) {
     SendFn send = (SendFn)dlsym(mr(), "MRMediaRemoteSendCommand");
     const char *c = getenv("TB_CMD");
     if (send && c) send(atoi(c), NULL);
+    // Der Befehl geht asynchron raus: ohne kurzes Warten endet der Prozess vorher und nichts passiert
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.5, false);
 }

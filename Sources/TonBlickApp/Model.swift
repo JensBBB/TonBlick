@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let appName = "TonBlick"
-let appVersion = "1.2.1"
+let appVersion = "1.2.2"
 
 /// Schreibt Zeilen ans Log ~/Library/Logs/TonBlick.log
 enum Log {
