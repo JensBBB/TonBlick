@@ -11,15 +11,20 @@ enum MenuIcons {
     /// Bild Nummer `frame` (0..<frames) der Bewegung; eine Runde ist eine halbe Plattendrehung.
     /// Mit `background` liegt das Symbol farbig in einer dunklen Kapsel (wie die Live-Aktivität von macOS),
     /// sonst als Vorlage, die macOS passend zu hell/dunkel färbt.
-    @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool, tint: NSColor? = nil) -> NSImage {
+    @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool, tint: NSColor? = nil,
+                                 cover: NSImage? = nil) -> NSImage {
+        let cover = background ? cover : nil
         let f = playing && !still ? frame % frames : 0
         let tintKey = tint.map { String(format: "%.2f%.2f%.2f", $0.redComponent, $0.greenComponent, $0.blueComponent) } ?? "-"
-        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)"
+        let coverKey = cover.map { "\(ObjectIdentifier($0).hashValue)" } ?? "-"
+        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)-\(coverKey)"
         // Nur die Bilder der aktuellen Farbe behalten, sonst wächst der Vorrat mit jedem Cover
         if cache.count > 200 { cache.removeAll() }
         if let img = cache[key] { return img }
         let phase = Double(f) / Double(frames) * 2   // Schallplatte: 24 Bilder = eine volle Drehung des Glanzes
-        let size = background ? NSSize(width: 38, height: 22) : NSSize(width: 17, height: 17)
+        // Mit Cover links ein kleines Bild, rechts daneben das Symbol
+        // Rand 12, Cover 15, Abstand 8, Symbol 17, Rand 12: das Cover liegt ganz innerhalb der Rundung
+        let size = background ? NSSize(width: cover == nil ? 48 : 64, height: 24) : NSSize(width: 17, height: 17)
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -28,7 +33,8 @@ enum MenuIcons {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         if background {
             NSColor(white: 0.08, alpha: 0.78).setFill()
-            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: size.height / 2, yRadius: size.height / 2).fill()
+            // Ecken nicht ganz rund (Wunsch des Nutzers), Radius 9 statt halber Höhe
+            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 9, yRadius: 9).fill()
             let inner: CGFloat = 17
             let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner)
             let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1)) : NSColor(white: 1, alpha: 0.8)
@@ -38,7 +44,19 @@ enum MenuIcons {
                 r.fill(using: .sourceAtop)
                 return true
             }
-            tinted.draw(in: NSRect(x: (size.width - inner) / 2, y: (size.height - inner) / 2, width: inner, height: inner))
+            var symX = (size.width - inner) / 2
+            if let cover {
+                let r = NSRect(x: 12, y: (size.height - 15) / 2, width: 15, height: 15)
+                NSGraphicsContext.saveGraphicsState()
+                NSBezierPath(roundedRect: r, xRadius: 3.5, yRadius: 3.5).addClip()
+                // Seitenverhältnis halten, mittig beschneiden (Videobilder sind breit)
+                let cs = cover.size, side = min(cs.width, cs.height)
+                cover.draw(in: r, from: NSRect(x: (cs.width - side) / 2, y: (cs.height - side) / 2, width: side, height: side),
+                           operation: .sourceOver, fraction: playing ? 1 : 0.6)
+                NSGraphicsContext.restoreGraphicsState()
+                symX = r.maxX + 8
+            }
+            tinted.draw(in: NSRect(x: symX, y: (size.height - inner) / 2, width: inner, height: inner))
         } else {
             image(symbol, phase: phase, playing: playing, still: still).draw(in: NSRect(origin: .zero, size: size))
         }

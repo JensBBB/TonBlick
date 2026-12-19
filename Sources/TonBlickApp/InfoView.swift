@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.2.0", "19.12.2026", [
+        "Cover in der Menüleiste: Links in der Kapsel steht ein kleines Bild des laufenden Stücks, rechts daneben das Symbol. In der Pause blasser. Abschaltbar unter Einstellungen › Anzeige.",
+    ]),
     ("1.1.0", "19.12.2026", [
         "Farbe aus dem Cover: Beim Abspielen nimmt das Symbol in der Kapsel die kräftigste Farbe des Covers an, ebenso Fortschritt und Pause-Knopf im Feld. Abschaltbar unter Einstellungen › Anzeige.",
     ]),
