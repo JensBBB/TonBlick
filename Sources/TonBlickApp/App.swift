@@ -12,14 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AudioWatcher.shared.start()
             StatusIcon.shared.start()
             NowPlaying.shared.start()
-            // Beim ersten Start einmal die Einstellungen zeigen, damit man sieht, dass die App läuft.
-            // Sonst ein von SwiftUI wiederhergestelltes Einstellungsfenster schließen (reine Menüleisten-App).
-            let first = Prefs.shared.firstRun()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                if first { openSettings() } else {
-                    NSApp.windows.filter { $0.isVisible && $0.identifier?.rawValue.contains("Settings") == true }.forEach { $0.close() }
-                }
-            }
+            // Beim ersten Start einmal die Einstellungen zeigen, damit man sieht, dass die App läuft
+            if Prefs.shared.firstRun() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { openSettings() } }
         }
     }
 
@@ -35,10 +29,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-/// Einstellungsfenster nach vorn holen (App ohne Dock-Symbol, darum auch aktivieren)
+/// Einstellungsfenster als eigenes NSWindow: `showSettingsWindow:` öffnet die SwiftUI-Einstellungen
+/// seit macOS 14 nicht mehr, und `openSettings` gibt es nur in SwiftUI-Ansichten (das Menü ist AppKit)
+@MainActor private var settingsWindow: NSWindow?
 @MainActor func openSettings() {
+    if settingsWindow == nil {
+        let w = NSWindow(contentViewController: NSHostingController(rootView: SettingsRoot()))
+        w.title = "\(appName) – Einstellungen"
+        w.styleMask = [.titled, .closable]
+        w.isReleasedWhenClosed = false
+        w.center()
+        settingsWindow = w
+    }
     NSApp.activate(ignoringOtherApps: true)
-    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+    settingsWindow?.makeKeyAndOrderFront(nil)
+}
+
+/// Einstellungen mit eingestellter Schriftgröße
+private struct SettingsRoot: View {
+    @ObservedObject private var fonts = FontScale.shared
+    var body: some View { SettingsView().environment(\.textScale, fonts.value) }
 }
 
 /// Info-Fenster mit dem Änderungsverlauf (eigenes NSWindow, weil das Menü aus AppKit kommt)
@@ -75,12 +85,12 @@ struct TonBlickApp: App {
     }
 
     var body: some Scene {
-        SwiftUI.Settings {
-            SettingsView()
-                .environment(\.textScale, fonts.value)
-        }
+        // Nur für die Menübefehle (Schriftgröße); die Einstellungen öffnet openSettings() als eigenes Fenster
+        SwiftUI.Settings { EmptyView() }
         .commands {
             CommandGroup(before: .toolbar) { FontScaleCommands() }
+            // ⌘, soll das eigene Fenster öffnen, nicht die leere SwiftUI-Szene
+            CommandGroup(replacing: .appSettings) { Button("Einstellungen …") { openSettings() }.keyboardShortcut(",") }
         }
     }
 }

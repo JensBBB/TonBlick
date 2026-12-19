@@ -22,8 +22,9 @@ LaunchAgent `local.tonblick` (nur aus `/Applications`).
 - Ein geschlossenes SwiftUI-Einstellungsfenster lebt weiter: eine `TimelineView` darin zeichnet ohne `paused`
   dauernd weiter (kostete 8 %). Die Vorschau bewegt sich darum nur beim Zeigen.
 - `shared` nicht in Combine-Abos im eigenen `init` benutzen: der erste Wert kommt sofort, `dispatch_once` stürzt ab.
-- SwiftUI stellt das Einstellungsfenster nach dem Neustart wieder her; die App schließt es beim Start
-  (außer beim allerersten Start, da zeigt sie es absichtlich).
+- Einstellungen und Info sind eigene `NSWindow` mit `NSHostingController`: `showSettingsWindow:` öffnet die
+  SwiftUI-Einstellungen seit macOS 14 nicht mehr (Menü tat nichts, 1.2.1), und die SwiftUI-Szene wurde nach
+  dem Neustart wiederhergestellt. Die leere `Settings`-Szene bleibt nur wegen der Menübefehle.
 
 ## GitHub
 

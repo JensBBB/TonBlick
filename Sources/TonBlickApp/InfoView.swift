@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.2.1", "19.12.2026", ["Einstellungen lassen sich wieder über das Menü öffnen."]),
     ("1.2.0", "19.12.2026", [
         "Cover in der Menüleiste: Links in der Kapsel steht ein kleines Bild des laufenden Stücks, rechts daneben das Symbol. In der Pause blasser. Abschaltbar unter Einstellungen › Anzeige.",
     ]),
