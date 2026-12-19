@@ -13,7 +13,7 @@ LaunchAgent `local.tonblick` (nur aus `/Applications`).
 | `StatusIcon.swift` | `NSStatusItem` direkt über AppKit (Linksklick Feld, Rechtsklick Menü), Taktgeber nur bei Ton. |
 | `MenuIcons.swift` | Schallplatte/Schallwelle selbst gezeichnet (kein passendes SF Symbol), 24 Bilder je Runde vorgerastert. |
 | `NowPlayingPanel.swift` | SwiftUI-Feld im `NSPopover`. |
-| `LevelMeter.swift` | Echter Pegel: Core-Audio-Tap (`CATapDescription`, ab 14.2) in einem privaten Aggregatgerät ohne Untergeräte (sonst stünde das Mikrofon eines Headsets mit drin), FFT (vDSP) in 5 Bänder, selbstregelnde Verstärkung. Läuft nur, solange der Pegel zu sehen ist. Freigabe „Bildschirm- und Systemaudioaufnahme“ (`NSAudioCaptureUsageDescription`); kommt nichts an, zeichnet er wie die Welle. |
+| `LevelMeter.swift` | Echter Pegel: Core-Audio-Tap (`CATapDescription`, ab 14.2) in einem privaten Aggregatgerät ohne Untergeräte (sonst stünde das Mikrofon eines Headsets mit drin), FFT (vDSP, 2048 Werte) in 9 logarithmische Bänder 40 Hz–16 kHz, selbstregelnde Verstärkung. Läuft nur, solange der Pegel zu sehen ist. Freigabe „Bildschirm- und Systemaudioaufnahme“ (`NSAudioCaptureUsageDescription`); kommt nichts an, zeichnet er wie die Welle. |
 
 ## Fallstricke
 

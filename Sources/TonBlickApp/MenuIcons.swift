@@ -131,7 +131,7 @@ enum MenuIcons {
             case .meter:
                 // Echte Höhen vom Pegel; ohne (Vorschau, Freigabe fehlt) wie die Welle
                 if let levels, playing { drawWave(heights: levels.map { 0.12 + 0.88 * $0 }) }
-                else { drawWave(heights: waveHeights(phase: phase, playing: playing, still: still)) }
+                else { drawWave(heights: meterHeights(phase: phase, playing: playing, still: still)) }
             }
             return true
         }
@@ -165,10 +165,10 @@ enum MenuIcons {
         ctx.compositingOperation = .sourceOver
     }
 
-    /// Fünf Balken wie ein Pegel; Höhen 0…1
+    /// Balken wie ein Pegel; Höhen 0…1. Fünf breite (Welle) oder neun schmale (echter Pegel) auf 17 Einheiten
     private static func drawWave(heights: [Double]) {
         NSColor.black.setFill()
-        let w: CGFloat = 2.2, gap: CGFloat = 1.3
+        let w: CGFloat = heights.count > 5 ? 1.2 : 2.2, gap: CGFloat = heights.count > 5 ? 0.75 : 1.3
         let total = CGFloat(heights.count) * w + CGFloat(heights.count - 1) * gap
         var x = (17 - total) / 2
         for h in heights {
@@ -176,6 +176,14 @@ enum MenuIcons {
             NSBezierPath(roundedRect: NSRect(x: x, y: (17 - bar) / 2, width: w, height: bar), xRadius: w / 2, yRadius: w / 2).fill()
             x += w + gap
         }
+    }
+
+    /// Neun Balken nach Gefühl (Vorschau, oder wenn die Freigabe fehlt)
+    private static func meterHeights(phase: Double, playing: Bool, still: Bool) -> [Double] {
+        let n = LevelMeter.bandCount
+        guard playing else { return (0..<n).map { 0.2 + 0.25 * sin(Double($0) / Double(n - 1) * .pi) } }
+        if still { return (0..<n).map { 0.5 + 0.5 * sin(Double($0) / Double(n - 1) * .pi) } }
+        return (0..<n).map { i in 0.2 + 0.8 * abs(sin(phase * Double(2 + i % 4) * .pi / 2 + Double(i) * 0.9)) }
     }
 
     private static func waveHeights(phase: Double, playing: Bool, still: Bool) -> [Double] {

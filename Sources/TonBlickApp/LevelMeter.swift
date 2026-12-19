@@ -4,17 +4,19 @@ import CoreAudio
 import Foundation
 
 /// Echter Pegel: hört den Ton des Macs über einen Core-Audio-Tap mit (ab macOS 14.2) und zerlegt ihn per FFT
-/// in fünf Bänder von Bass bis Höhen. Nichts wird gespeichert. Braucht einmalig die Freigabe
+/// in neun Bänder von Bass bis Höhen. Nichts wird gespeichert. Braucht einmalig die Freigabe
 /// „Bildschirm- und Systemaudioaufnahme“; ohne sie kommt nur Stille an.
 final class LevelMeter: @unchecked Sendable {
     static let shared = LevelMeter()
 
     private let lock = NSLock()
-    private var bands = [Double](repeating: 0, count: 5)
-    private var peaks = [Double](repeating: 1e-4, count: 5)
+    static let bandCount = 9
+    private var bands = [Double](repeating: 0, count: bandCount)
+    private var peaks = [Double](repeating: 1e-4, count: bandCount)
     private var samples: [Float] = []
     private var sampleRate: Double = 48_000
-    private let n = 1024
+    // 2048 Werte: Bänder im Bass sind sonst nur ein, zwei FFT-Fächer breit
+    private let n = 2048
     private let fft: FFTSetup
     private let window: [Float]
     private let queue = DispatchQueue(label: "pegel", qos: .userInteractive)
@@ -29,11 +31,11 @@ final class LevelMeter: @unchecked Sendable {
     private var reported = false
 
     private init() {
-        fft = vDSP_create_fftsetup(10, FFTRadix(kFFTRadix2))!
-        window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: 1024, isHalfWindow: false)
+        fft = vDSP_create_fftsetup(11, FFTRadix(kFFTRadix2))!
+        window = vDSP.window(ofType: Float.self, usingSequence: .hanningDenormalized, count: 2048, isHalfWindow: false)
     }
 
-    /// Aktuelle Höhen der fünf Balken (0…1)
+    /// Aktuelle Höhen der Balken (0…1)
     var levels: [Double] {
         lock.lock(); defer { lock.unlock() }
         return bands
@@ -95,7 +97,7 @@ final class LevelMeter: @unchecked Sendable {
         tapID = AudioObjectID(kAudioObjectUnknown)
         if running { Log.write("Pegel angehalten.") }
         running = false
-        lock.lock(); bands = [0, 0, 0, 0, 0]; samples.removeAll(); lock.unlock()
+        lock.lock(); bands = [Double](repeating: 0, count: Self.bandCount); samples.removeAll(); lock.unlock()
     }
 
     // MARK: Auswertung (auf der eigenen Warteschlange)
@@ -120,8 +122,8 @@ final class LevelMeter: @unchecked Sendable {
         }
     }
 
-    /// Bandgrenzen in Hz: Bass, Grundton, Mitten, Präsenz, Höhen
-    private static let edges: [Double] = [30, 150, 500, 2000, 6000, 16000]
+    /// Bandgrenzen in Hz, gleichmäßig auf der Tonleiter verteilt (logarithmisch) von 40 Hz bis 16 kHz
+    private static let edges: [Double] = (0...bandCount).map { 40 * pow(16000 / 40, Double($0) / Double(bandCount)) }
 
     private func analyze(_ block: [Float]) {
         var x = [Float](repeating: 0, count: n)
@@ -134,13 +136,14 @@ final class LevelMeter: @unchecked Sendable {
                 x.withUnsafeBufferPointer { xp in
                     xp.baseAddress!.withMemoryRebound(to: DSPComplex.self, capacity: n / 2) { vDSP_ctoz($0, 2, &split, 1, vDSP_Length(n / 2)) }
                 }
-                vDSP_fft_zrip(fft, &split, 1, 10, FFTDirection(FFT_FORWARD))
+                vDSP_fft_zrip(fft, &split, 1, 11, FFTDirection(FFT_FORWARD))
                 vDSP_zvmags(&split, 1, &mags, 1, vDSP_Length(n / 2))
             }
         }
         let binHz = sampleRate / Double(n)
-        var raw = [Double](repeating: 0, count: 5)
-        for b in 0..<5 {
+        let count = Self.bandCount
+        var raw = [Double](repeating: 0, count: count)
+        for b in 0..<count {
             let lo = max(1, Int(Self.edges[b] / binHz)), hi = min(n / 2 - 1, max(lo + 1, Int(Self.edges[b + 1] / binHz)))
             var sum: Float = 0
             vDSP_sve(Array(mags[lo..<hi]), 1, &sum, vDSP_Length(hi - lo))
@@ -152,7 +155,7 @@ final class LevelMeter: @unchecked Sendable {
             lastSignal = Date()
             if !reported { reported = true; Log.write("Pegel: Ton kommt an.") }
         }
-        for b in 0..<5 {
+        for b in 0..<count {
             // Selbstregelnde Verstärkung je Band: Spitze fällt langsam, so tanzen die Balken bei jeder Lautstärke
             peaks[b] = max(raw[b], peaks[b] * 0.997, 1e-4)
             let target = loud ? min(1, pow(raw[b] / peaks[b], 0.8)) : 0

@@ -34,7 +34,7 @@ private struct DisplayPane: View {
                     ForEach(MenuSymbol.allCases, id: \.self) { s in SymbolTile(symbol: s, selected: prefs.symbol == s) { prefs.symbol = s } }
                 }
                 .padding(.vertical, 4)
-                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still. Der echte Pegel folgt der Musik (Bass links, Höhen rechts); dafür fragt macOS einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“. TonBlick hört nur mit und speichert nichts.")
+                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still. Der echte Pegel folgt der Musik mit neun Balken (Bass links, Höhen rechts); dafür fragt macOS einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“. TonBlick hört nur mit und speichert nichts.")
                     .sf(TS.caption).foregroundStyle(.secondary)
                 Toggle("Mit dunklem Hintergrund", isOn: $prefs.background)
                 Toggle("Farbe aus dem Cover übernehmen", isOn: $prefs.coverColor).disabled(!prefs.background)
