@@ -5,13 +5,19 @@ struct NowPlayingPanel: View {
     @ObservedObject private var np = NowPlaying.shared
     @ObservedObject private var watcher = AudioWatcher.shared
     @ObservedObject private var fonts = FontScale.shared
+    @ObservedObject private var prefs = Prefs.shared
+
+    /// Farbe des Covers oder Moos
+    private var tint: Color { prefs.coverColor ? np.coverColor.map { Color(nsColor: $0) } ?? Palette.accent : Palette.accent }
 
     var body: some View {
         content
             .padding(16)
             .frame(width: 330 * fonts.value)
             .environment(\.textScale, fonts.value)
-            .tint(Palette.accent)
+            .tint(tint)
+            .environment(\.panelTint, tint)
+            .animation(.easeInOut(duration: 0.4), value: np.coverColor)
     }
 
     @ViewBuilder private var content: some View {
@@ -77,6 +83,7 @@ struct NowPlayingPanel: View {
 /// Fortschritt mit Zeiten, läuft jede Sekunde weiter
 private struct ProgressLine: View {
     let track: NowPlaying.Track
+    @Environment(\.panelTint) private var tint
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
@@ -86,7 +93,7 @@ private struct ProgressLine: View {
                 GeometryReader { g in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.secondary.opacity(0.18))
-                        Capsule().fill(Palette.accent).frame(width: dur > 0 ? g.size.width * min(1, pos / dur) : 0)
+                        Capsule().fill(tint).frame(width: dur > 0 ? g.size.width * min(1, pos / dur) : 0)
                     }
                 }
                 .frame(height: 4)
@@ -113,6 +120,7 @@ private struct RoundButton: View {
     let help: String
     let action: () -> Void
     @ViewState private var hover = false
+    @Environment(\.panelTint) private var tint
 
     var body: some View {
         Button(action: action) {
@@ -120,12 +128,21 @@ private struct RoundButton: View {
                 .font(.system(size: size * 0.4, weight: .semibold))
                 .foregroundStyle(prominent ? Color.white : Color.primary)
                 .frame(width: size, height: size)
-                .background(Circle().fill(prominent ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Color.secondary.opacity(hover ? 0.24 : 0.14))))
+                .background(Circle().fill(prominent ? AnyShapeStyle(tint) : AnyShapeStyle(Color.secondary.opacity(hover ? 0.24 : 0.14))))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
         .help(help)
         .accessibilityLabel(help)
+    }
+}
+
+/// Farbe des Felds (aus dem Cover) für die Unteransichten
+private struct PanelTintKey: EnvironmentKey { static let defaultValue: Color = Palette.accent }
+extension EnvironmentValues {
+    var panelTint: Color {
+        get { self[PanelTintKey.self] }
+        set { self[PanelTintKey.self] = newValue }
     }
 }

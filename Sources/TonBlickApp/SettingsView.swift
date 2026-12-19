@@ -37,7 +37,8 @@ private struct DisplayPane: View {
                 Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still.")
                     .sf(TS.caption).foregroundStyle(.secondary)
                 Toggle("Mit dunklem Hintergrund", isOn: $prefs.background)
-                Text("Das Symbol steht in einer dunklen Kapsel wie die Live-Aktivität von macOS, beim Abspielen in Moos gefärbt.")
+                Toggle("Farbe aus dem Cover übernehmen", isOn: $prefs.coverColor)
+                Text("Das Symbol steht in einer dunklen Kapsel wie die Live-Aktivität von macOS. Beim Abspielen nimmt es die kräftigste Farbe des Covers an, ohne Cover Moos. Die Farbe gilt auch für das Feld beim Linksklick.")
                     .sf(TS.caption).foregroundStyle(.secondary)
             }
             Section("Bewegung") {

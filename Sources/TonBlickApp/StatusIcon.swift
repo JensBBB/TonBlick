@@ -25,6 +25,8 @@ final class StatusIcon: NSObject, NSMenuDelegate {
             DispatchQueue.main.async { self?.refresh() }
         }.store(in: &bag)
         prefs.$symbol.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
+        NowPlaying.shared.$coverColor.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
+        prefs.$coverColor.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
         prefs.$background.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
         prefs.$silent.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }.store(in: &bag)
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
@@ -64,7 +66,8 @@ final class StatusIcon: NSObject, NSMenuDelegate {
     }
 
     private func draw() {
-        let img = MenuIcons.frame(prefs.symbol, Int(step), playing: watcher.playing, still: reduceMotion, background: prefs.background)
+        let img = MenuIcons.frame(prefs.symbol, Int(step), playing: watcher.playing, still: reduceMotion, background: prefs.background,
+                                   tint: prefs.coverColor ? NowPlaying.shared.coverColor?.usingColorSpace(.deviceRGB) : nil)
         if item?.button?.image !== img { item?.button?.image = img }
     }
 

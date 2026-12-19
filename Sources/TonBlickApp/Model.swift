@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let appName = "TonBlick"
-let appVersion = "1.0.0"
+let appVersion = "1.1.0"
 
 /// Schreibt Zeilen ans Log ~/Library/Logs/TonBlick.log
 enum Log {
@@ -54,6 +54,8 @@ final class Prefs: ObservableObject {
     @Published var tempo: Tempo { didSet { d.set(tempo.rawValue, forKey: "tempo") } }
     /// Symbol in einer dunklen Kapsel zeigen (wie die Live-Aktivität)
     @Published var background: Bool { didSet { d.set(background, forKey: "background") } }
+    /// Symbol und Feld in der Farbe des Covers statt in Moos
+    @Published var coverColor: Bool { didSet { d.set(coverColor, forKey: "coverColor") } }
     @Published var loginStart: Bool {
         didSet {
             guard loginStart != oldValue else { return }
@@ -66,6 +68,7 @@ final class Prefs: ObservableObject {
         silent = SilentMode(rawValue: d.string(forKey: "silent") ?? "") ?? .still
         tempo = Tempo(rawValue: d.string(forKey: "tempo") ?? "") ?? .normal
         background = d.object(forKey: "background") as? Bool ?? true
+        coverColor = d.object(forKey: "coverColor") as? Bool ?? true
         loginStart = d.object(forKey: "loginStart") as? Bool ?? true
     }
 

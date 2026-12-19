@@ -11,9 +11,12 @@ enum MenuIcons {
     /// Bild Nummer `frame` (0..<frames) der Bewegung; eine Runde ist eine halbe Plattendrehung.
     /// Mit `background` liegt das Symbol farbig in einer dunklen Kapsel (wie die Live-Aktivität von macOS),
     /// sonst als Vorlage, die macOS passend zu hell/dunkel färbt.
-    @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool) -> NSImage {
+    @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool, tint: NSColor? = nil) -> NSImage {
         let f = playing && !still ? frame % frames : 0
-        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)"
+        let tintKey = tint.map { String(format: "%.2f%.2f%.2f", $0.redComponent, $0.greenComponent, $0.blueComponent) } ?? "-"
+        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)"
+        // Nur die Bilder der aktuellen Farbe behalten, sonst wächst der Vorrat mit jedem Cover
+        if cache.count > 200 { cache.removeAll() }
         if let img = cache[key] { return img }
         let phase = Double(f) / Double(frames) * 2   // Schallplatte: 24 Bilder = eine volle Drehung des Glanzes
         let size = background ? NSSize(width: 38, height: 22) : NSSize(width: 17, height: 17)
@@ -28,7 +31,7 @@ enum MenuIcons {
             NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: size.height / 2, yRadius: size.height / 2).fill()
             let inner: CGFloat = 17
             let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner)
-            let color = playing ? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1) : NSColor(white: 1, alpha: 0.8)
+            let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1)) : NSColor(white: 1, alpha: 0.8)
             let tinted = NSImage(size: sym.size, flipped: false) { r in
                 sym.draw(in: r)
                 color.set()

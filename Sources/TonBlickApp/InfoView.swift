@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.1.0", "19.12.2026", [
+        "Farbe aus dem Cover: Beim Abspielen nimmt das Symbol in der Kapsel die kräftigste Farbe des Covers an, ebenso Fortschritt und Pause-Knopf im Feld. Abschaltbar unter Einstellungen › Anzeige.",
+    ]),
     ("1.0.0", "19.12.2026", [
         "Erste Fassung: Symbol in der Menüleiste, das sich bewegt, sobald der Mac Ton abspielt – Musik, Videos im Browser, Anrufe.",
         "Wählbar: Schallplatte (dreht sich) oder Schallwelle (schwingt wie ein Pegel), dunkle Kapsel als Hintergrund wie die Live-Aktivität, Tempo, ohne Ton still zeigen oder ausblenden.",

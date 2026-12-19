@@ -26,6 +26,8 @@ final class NowPlaying: ObservableObject {
     @Published private(set) var track: Track?
     @Published private(set) var playing = false
     @Published private(set) var artwork: NSImage?
+    /// Kräftigste Farbe des Covers (nil: kein Cover oder nur graue Töne)
+    @Published private(set) var coverColor: NSColor?
     /// false, wenn der Umweg über perl nicht (mehr) klappt, z. B. nach einem macOS-Update
     @Published private(set) var available = true
 
@@ -99,8 +101,13 @@ final class NowPlaying: ObservableObject {
         let new: Track? = t.title.isEmpty && t.artist.isEmpty ? nil : t
         if new != track { track = new }
         let id = o["artId"] as? String
-        if let b64 = o["art"] as? String, let d = Data(base64Encoded: b64) { artwork = NSImage(data: d); artId = id }
-        else if id == nil, artwork != nil { artwork = nil; artId = nil }
+        if let b64 = o["art"] as? String, let d = Data(base64Encoded: b64) {
+            artwork = NSImage(data: d); artId = id
+            coverColor = artwork.flatMap(CoverColor.vibrant)
+            let hex = coverColor.flatMap { $0.usingColorSpace(.deviceRGB) }
+                .map { String(format: "#%02x%02x%02x", Int($0.redComponent * 255), Int($0.greenComponent * 255), Int($0.blueComponent * 255)) }
+            Log.write("Neues Cover „\(t.title)“, Farbe: \(hex ?? "keine, Moos")")
+        } else if id == nil, artwork != nil { artwork = nil; artId = nil; coverColor = nil }
     }
 
     // MARK: Knöpfe
