@@ -29,7 +29,8 @@ enum MenuIcons {
         // Rand 12, Cover 15, Abstand 8, Symbol 17, Rand 12: das Cover liegt ganz innerhalb der Rundung
         // Mit Titel: dahinter Abstand 8 und ein Textfeld fester Breite, in dem langer Text durchläuft
         var size = background ? NSSize(width: cover == nil ? 48 : 64, height: 24) : NSSize(width: 17, height: 17)
-        if title != nil { size.width += 8 + titleWidth }
+        // Links ausgerichtet: Rand 12 + Symbol 17 + 8 + Titel + Rand 12 (ohne Cover)
+        if title != nil { size.width = (cover == nil ? 12 + 17 : 64 - 12) + 8 + titleWidth + 12 }
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -38,8 +39,8 @@ enum MenuIcons {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         if background {
             NSColor(white: 0.08, alpha: 0.78).setFill()
-            // Ecken nicht ganz rund (Wunsch des Nutzers), Radius 9 statt halber Höhe
-            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 9, yRadius: 9).fill()
+            // Ecken nicht ganz rund (Wunsch des Nutzers), Radius 7 statt halber Höhe
+            NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 7, yRadius: 7).fill()
             let inner: CGFloat = 17
             let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner, levels: levels)
             let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1)) : NSColor(white: 1, alpha: 0.8)
@@ -49,7 +50,8 @@ enum MenuIcons {
                 r.fill(using: .sourceAtop)
                 return true
             }
-            var symX = (size.width - inner) / 2
+            // Mit Titel alles links ausrichten (Rand 12), sonst das Symbol mittig
+            var symX = title == nil ? (size.width - inner) / 2 : 12
             if let cover {
                 let r = NSRect(x: 12, y: (size.height - 15) / 2, width: 15, height: 15)
                 NSGraphicsContext.saveGraphicsState()

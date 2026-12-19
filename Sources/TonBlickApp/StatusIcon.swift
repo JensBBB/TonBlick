@@ -21,7 +21,7 @@ final class StatusIcon: NSObject, NSMenuDelegate {
     private var bag: Set<AnyCancellable> = []
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     // Jedes neue Bild kostet macOS eine Aufnahme des Symbols (macOS 27, ca. 1–2 % Rechenzeit je Bild pro Sekunde).
-    // Platte und Welle: 6 Bilder pro Sekunde; echter Pegel und Laufschrift 8, sonst ruckeln sie zu sehr.
+    // 6 Bilder pro Sekunde; nur solange die Laufschrift läuft 8, sonst ruckelt sie zu sehr.
     // Die Aufnahme macht macOS je Bildschirm einzeln, mit zwei Bildschirmen kostet jedes Bild doppelt.
     private var interval = 1.0 / 6
     private static let holdTicks = 20   // 2,5 Sekunden Pause am Anfang
@@ -71,7 +71,8 @@ final class StatusIcon: NSObject, NSMenuDelegate {
         // Echter Pegel nur, solange er zu sehen ist (der Tap hört sonst unnötig mit)
         if animate && prefs.symbol == .meter { LevelMeter.shared.start() } else { LevelMeter.shared.stop() }
         if animate {
-            let fast = prefs.symbol == .meter || scrollActive
+            // Pegel mit 6 Bildern wie Platte und Welle (Wunsch des Nutzers: lieber sparsam); nur die Laufschrift braucht 8
+            let fast = scrollActive
             interval = fast ? 1.0 / 8 : 1.0 / 6
             timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
                 MainActor.assumeIsolated { StatusIcon.shared.tick() }

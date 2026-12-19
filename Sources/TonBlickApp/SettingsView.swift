@@ -68,19 +68,14 @@ private struct SymbolTile: View {
     let selected: Bool
     let action: () -> Void
     @Environment(\.textScale) private var ts
-    @ObservedObject private var prefs = Prefs.shared
-    /// Vorschau nur beim Zeigen bewegen: ein geschlossenes Einstellungsfenster lebt weiter und würde sonst dauernd zeichnen
-    @ViewState private var visible = false
-
     var body: some View {
         Button(action: action) {
             VStack(spacing: 8) {
-                TimelineView(.animation(minimumInterval: 1.0 / 10, paused: !visible)) { ctx in
-                    let phase = ctx.date.timeIntervalSinceReferenceDate * prefs.tempo.factor
-                    Image(nsImage: MenuIcons.image(symbol, phase: phase, playing: true, size: 44))
-                        .renderingMode(.template)
-                        .foregroundStyle(selected ? Palette.accent : .secondary)
-                }
+                // Stillstehende Vorschau: bewegte Bilder unter dem Mauszeiger ließen macOS bei jedem Bild den Zeiger
+                // neu aufbauen (mit vergrößertem Zeiger in den Bedienungshilfen über 30 % Rechenzeit)
+                Image(nsImage: MenuIcons.image(symbol, phase: 0.3, playing: true, size: 44))
+                    .renderingMode(.template)
+                    .foregroundStyle(selected ? Palette.accent : .secondary)
                 .frame(width: 44, height: 44)
                 Text(symbol.title).sf(TS.body, selected ? .semibold : .regular)
             }
@@ -91,7 +86,6 @@ private struct SymbolTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .onHover { visible = $0 }
     }
 }
 

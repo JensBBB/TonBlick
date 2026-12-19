@@ -13,19 +13,25 @@ LaunchAgent `local.tonblick` (nur aus `/Applications`).
 | `StatusIcon.swift` | `NSStatusItem` direkt über AppKit (Linksklick Feld, Rechtsklick Menü), Taktgeber nur bei Ton. |
 | `MenuIcons.swift` | Schallplatte/Schallwelle selbst gezeichnet (kein passendes SF Symbol), 24 Bilder je Runde vorgerastert. |
 | `NowPlayingPanel.swift` | SwiftUI-Feld im `NSPopover`. |
-| `LevelMeter.swift` | Echter Pegel: Core-Audio-Tap (`CATapDescription`, ab 14.2) in einem privaten Aggregatgerät, FFT (vDSP) in 5 Bänder, selbstregelnde Verstärkung. Läuft nur, solange der Pegel zu sehen ist. Freigabe „Bildschirm- und Systemaudioaufnahme“ (`NSAudioCaptureUsageDescription`); kommt nichts an, zeichnet er wie die Welle. |
+| `LevelMeter.swift` | Echter Pegel: Core-Audio-Tap (`CATapDescription`, ab 14.2) in einem privaten Aggregatgerät ohne Untergeräte (sonst stünde das Mikrofon eines Headsets mit drin), FFT (vDSP) in 5 Bänder, selbstregelnde Verstärkung. Läuft nur, solange der Pegel zu sehen ist. Freigabe „Bildschirm- und Systemaudioaufnahme“ (`NSAudioCaptureUsageDescription`); kommt nichts an, zeichnet er wie die Welle. |
 
 ## Fallstricke
 
 - **Rechenlast**: Jedes neue Bild in der Menüleiste kostet unter macOS 27 ein Layout und eine Aufnahme des
-  Symbols, und zwar je Bildschirm einzeln (`_updateReplicants`). Darum 6 Bilder pro Sekunde (Pegel und Laufschrift 8), `MenuBarExtra` vermieden (baute die SwiftUI-Beschriftung je Bild neu)
+  Symbols, und zwar je Bildschirm einzeln (`_updateReplicants`). Darum 6 Bilder pro Sekunde (nur die laufende Laufschrift 8, höchstens zwei Durchläufe je Stück), `MenuBarExtra` vermieden (baute die SwiftUI-Beschriftung je Bild neu)
   und Bilder vorgerastert. Etwa 7 % beim Abspielen, mit Pegel und Laufschrift etwa 14 %, ohne Ton nichts außer der Abfrage jede Sekunde.
 - Ein geschlossenes SwiftUI-Einstellungsfenster lebt weiter: eine `TimelineView` darin zeichnet ohne `paused`
-  dauernd weiter (kostete 8 %). Die Vorschau bewegt sich darum nur beim Zeigen.
+  dauernd weiter (kostete 8 %), und bewegte Bilder unter dem Mauszeiger lassen macOS den Zeiger bei jedem Bild
+  neu bauen (mit vergrößertem Zeiger über 30 %). Die Vorschau der Symbole steht darum still.
 - `shared` nicht in Combine-Abos im eigenen `init` benutzen: der erste Wert kommt sofort, `dispatch_once` stürzt ab.
 - Einstellungen und Info sind eigene `NSWindow` mit `NSHostingController`: `showSettingsWindow:` öffnet die
   SwiftUI-Einstellungen seit macOS 14 nicht mehr (Menü tat nichts, 1.2.1), und die SwiftUI-Szene wurde nach
   dem Neustart wiederhergestellt. Die leere `Settings`-Szene bleibt nur wegen der Menübefehle.
+
+## Signatur
+
+`./setup-signing.sh` legt einmalig das Zertifikat „TonBlick Signing“ an. Ohne feste Signatur hält macOS jede neue
+Fassung für eine andere App und vergisst die Freigabe „Bildschirm- und Systemaudioaufnahme“ (Pegel stumm).
 
 ## GitHub
 

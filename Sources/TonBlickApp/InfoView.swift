@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.3.1", "19.12.2026", ["Echter Pegel sparsamer: 6 statt 8 Bilder pro Sekunde.", "Beim Start öffnet sich kein leeres Fenster mehr.", "Pegel hört nur noch den reinen Ausgabeton mit, ohne das Ausgabegerät (Headsets haben ein Mikrofon).", "Ohne Cover stehen Symbol und Titel links in der Kapsel statt mittig.", "Einstellungen: Die Vorschau der Symbole steht still; bewegt kostete sie unter dem Mauszeiger viel Rechenzeit."]),
     ("1.3.0", "19.12.2026", [
         "Neues Symbol „Echter Pegel“: fünf Balken folgen der laufenden Musik, Bass links, Höhen rechts. macOS fragt dafür einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“.",
         "Titel als Laufschrift: Die Kapsel wird breiter und zeigt Künstler und Titel; lange Namen laufen bei jedem neuen Stück zweimal durch und bleiben dann am Anfang stehen (spart Rechenzeit). Abschaltbar unter Einstellungen › Anzeige.",

@@ -85,8 +85,9 @@ struct TonBlickApp: App {
     }
 
     var body: some Scene {
-        // Nur für die Menübefehle (Schriftgröße); die Einstellungen öffnet openSettings() als eigenes Fenster
-        SwiftUI.Settings { EmptyView() }
+        // Unsichtbare Szene nur für die Menübefehle (Schriftgröße, ⌘,). Eine leere Settings-Szene öffnete
+        // macOS 27 beim Start als leeres Fenster, weil die App sonst keine Fenster hat.
+        MenuBarExtra(appName, isInserted: .constant(false)) { EmptyView() }
         .commands {
             CommandGroup(before: .toolbar) { FontScaleCommands() }
             // ⌘, soll das eigene Fenster öffnen, nicht die leere SwiftUI-Szene

@@ -53,7 +53,7 @@ final class LevelMeter: @unchecked Sendable {
         tapID = tap
         sampleRate = Self.tapRate(tap) ?? 48_000
 
-        var agg: [String: Any] = [
+        let agg: [String: Any] = [
             kAudioAggregateDeviceNameKey: "TonBlick Pegel",
             kAudioAggregateDeviceUIDKey: "local.tonblick.pegel." + UUID().uuidString,
             kAudioAggregateDeviceIsPrivateKey: true,
@@ -61,10 +61,8 @@ final class LevelMeter: @unchecked Sendable {
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: desc.uuid.uuidString, kAudioSubTapDriftCompensationKey: true]],
         ]
-        if let out = Self.outputUID() {
-            agg[kAudioAggregateDeviceMainSubDeviceKey] = out
-            agg[kAudioAggregateDeviceSubDeviceListKey] = [[kAudioSubDeviceUIDKey: out]]
-        }
+        // Bewusst ohne Ausgabegerät als Untergerät: Headsets und AirPods haben ein Mikrofon, das sonst mit im
+        // Aggregatgerät stünde. So kommt nur der Tap an, also der Ton, den der Mac abspielt – nie ein Mikrofon.
         var aggID = AudioObjectID(kAudioObjectUnknown)
         err = AudioHardwareCreateAggregateDevice(agg as CFDictionary, &aggID)
         guard err == noErr else { Log.write("Pegel: Gerät nicht angelegt (\(err))."); stop(); return }
@@ -174,18 +172,5 @@ final class LevelMeter: @unchecked Sendable {
         var size = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         guard AudioObjectGetPropertyData(tap, &addr, 0, nil, &size, &asbd) == noErr, asbd.mSampleRate > 0 else { return nil }
         return asbd.mSampleRate
-    }
-
-    private static func outputUID() -> String? {
-        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultSystemOutputDevice,
-                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
-        var dev = AudioObjectID(kAudioObjectUnknown)
-        var size = UInt32(MemoryLayout<AudioObjectID>.size)
-        guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &dev) == noErr else { return nil }
-        addr.mSelector = kAudioDevicePropertyDeviceUID
-        var uid: Unmanaged<CFString>?
-        size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
-        guard AudioObjectGetPropertyData(dev, &addr, 0, nil, &size, &uid) == noErr, let uid else { return nil }
-        return uid.takeRetainedValue() as String
     }
 }
