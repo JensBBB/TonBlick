@@ -2,6 +2,11 @@ import AppKit
 
 /// Zeichnet die Symbole für die Menüleiste als Vorlage (macOS färbt sie passend zu hell/dunkel).
 /// Schallplatte und Schallwelle gibt es nicht als SF Symbol, darum selbst gezeichnet (wie in AudioGrabber).
+extension MenuSymbol {
+    /// Breite des Symbols in Punkten bei 17 Punkten Höhe
+    var width: CGFloat { self == .meter ? 24 : 17 }
+}
+
 enum MenuIcons {
     /// Fertig gerasterte Bilder für die Menüleiste. Ein Bild mit Zeichen-Block würde macOS bei jedem Wechsel
     /// mehrmals neu zeichnen (Layout, Aufnahme fürs Menüleisten-Glas); fertige Bitmaps sind billiger.
@@ -28,9 +33,11 @@ enum MenuIcons {
         // Mit Cover links ein kleines Bild, rechts daneben das Symbol
         // Rand 12, Cover 15, Abstand 8, Symbol 17, Rand 12: das Cover liegt ganz innerhalb der Rundung
         // Mit Titel: dahinter Abstand 8 und ein Textfeld fester Breite, in dem langer Text durchläuft
-        var size = background ? NSSize(width: cover == nil ? 48 : 64, height: 24) : NSSize(width: 17, height: 17)
+        // Der echte Pegel ist breiter (24 statt 17), damit seine neun Balken nicht zu dünn werden
+        let symW = symbol.width
+        var size = background ? NSSize(width: (cover == nil ? 48 : 64) + symW - 17, height: 24) : NSSize(width: symW, height: 17)
         // Links ausgerichtet: Rand 12 + Symbol 17 + 8 + Titel + Rand 12 (ohne Cover)
-        if title != nil { size.width = (cover == nil ? 12 + 17 : 64 - 12) + 8 + titleWidth + 12 }
+        if title != nil { size.width = (cover == nil ? 12 : 12 + 15 + 8) + symW + 8 + titleWidth + 12 }
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -51,7 +58,7 @@ enum MenuIcons {
                 return true
             }
             // Mit Titel alles links ausrichten (Rand 12), sonst das Symbol mittig
-            var symX = title == nil ? (size.width - inner) / 2 : 12
+            var symX = title == nil ? (size.width - symW) / 2 : 12
             if let cover {
                 let r = NSRect(x: 12, y: (size.height - 15) / 2, width: 15, height: 15)
                 NSGraphicsContext.saveGraphicsState()
@@ -63,9 +70,9 @@ enum MenuIcons {
                 NSGraphicsContext.restoreGraphicsState()
                 symX = r.maxX + 8
             }
-            tinted.draw(in: NSRect(x: symX, y: (size.height - inner) / 2, width: inner, height: inner))
+            tinted.draw(in: NSRect(x: symX, y: (size.height - inner) / 2, width: symW, height: inner))
             if let title {
-                let box = NSRect(x: symX + inner + 8, y: 0, width: titleWidth, height: size.height)
+                let box = NSRect(x: symX + symW + 8, y: 0, width: titleWidth, height: size.height)
                 drawTitle(title, in: box, scroll: scroll, playing: playing)
             }
         } else {
@@ -121,17 +128,18 @@ enum MenuIcons {
 
     @MainActor static func image(_ symbol: MenuSymbol, phase: Double, playing: Bool, still: Bool = false, size: CGFloat = 17,
                                  levels: [Double]? = nil) -> NSImage {
-        let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
+        // Höhe `size`, Breite nach dem Symbol (Pegel 24 zu 17)
+        let img = NSImage(size: NSSize(width: size * symbol.width / 17, height: size), flipped: false) { r in
             guard let ctx = NSGraphicsContext.current else { return true }
-            // In Einheiten von 17 zeichnen, auf die gewünschte Größe gestreckt
-            let t = NSAffineTransform(); t.scale(by: r.width / 17); t.concat()
+            // In Einheiten von 17 Höhe zeichnen, auf die gewünschte Größe gestreckt
+            let t = NSAffineTransform(); t.scale(by: r.height / 17); t.concat()
             switch symbol {
             case .record: drawRecord(ctx, angle: -phase * .pi, shine: playing)
             case .wave: drawWave(heights: waveHeights(phase: phase, playing: playing, still: still))
             case .meter:
                 // Echte Höhen vom Pegel; ohne (Vorschau, Freigabe fehlt) wie die Welle
-                if let levels, playing { drawWave(heights: levels.map { 0.12 + 0.88 * $0 }) }
-                else { drawWave(heights: meterHeights(phase: phase, playing: playing, still: still)) }
+                if let levels, playing { drawWave(heights: levels.map { 0.12 + 0.88 * $0 }, width: symbol.width) }
+                else { drawWave(heights: meterHeights(phase: phase, playing: playing, still: still), width: symbol.width) }
             }
             return true
         }
@@ -165,12 +173,13 @@ enum MenuIcons {
         ctx.compositingOperation = .sourceOver
     }
 
-    /// Balken wie ein Pegel; Höhen 0…1. Fünf breite (Welle) oder neun schmale (echter Pegel) auf 17 Einheiten
-    private static func drawWave(heights: [Double]) {
+    /// Balken wie ein Pegel; Höhen 0…1. Fünf breite (Welle, 17 Einheiten) oder neun (echter Pegel, 24 Einheiten)
+    private static func drawWave(heights: [Double], width: CGFloat = 17) {
         NSColor.black.setFill()
-        let w: CGFloat = heights.count > 5 ? 1.2 : 2.2, gap: CGFloat = heights.count > 5 ? 0.75 : 1.3
+        let many = heights.count > 5
+        let w: CGFloat = many ? 1.7 : 2.2, gap: CGFloat = many ? 1.0 : 1.3
         let total = CGFloat(heights.count) * w + CGFloat(heights.count - 1) * gap
-        var x = (17 - total) / 2
+        var x = (width - total) / 2
         for h in heights {
             let bar = max(2.2, CGFloat(h) * 15)
             NSBezierPath(roundedRect: NSRect(x: x, y: (17 - bar) / 2, width: w, height: bar), xRadius: w / 2, yRadius: w / 2).fill()

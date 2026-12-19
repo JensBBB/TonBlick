@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.3.3", "19.12.2026", ["Echter Pegel breiter (24 statt 17 Punkte), die neun Balken sind dadurch kräftiger."]),
     ("1.3.2", "19.12.2026", ["Echter Pegel mit neun schmalen statt fünf Balken, von tiefem Bass (40 Hz) bis zu den Höhen (16 kHz), Bass genauer."]),
     ("1.3.1", "19.12.2026", ["Echter Pegel sparsamer: 6 statt 8 Bilder pro Sekunde.", "Beim Start öffnet sich kein leeres Fenster mehr.", "Pegel hört nur noch den reinen Ausgabeton mit, ohne das Ausgabegerät (Headsets haben ein Mikrofon).", "Ohne Cover stehen Symbol und Titel links in der Kapsel statt mittig.", "Einstellungen: Die Vorschau der Symbole steht still; bewegt kostete sie unter dem Mauszeiger viel Rechenzeit."]),
     ("1.3.0", "19.12.2026", [

@@ -76,7 +76,7 @@ private struct SymbolTile: View {
                 Image(nsImage: MenuIcons.image(symbol, phase: 0.3, playing: true, size: 44))
                     .renderingMode(.template)
                     .foregroundStyle(selected ? Palette.accent : .secondary)
-                .frame(width: 44, height: 44)
+                .frame(width: 62, height: 44)
                 Text(symbol.title).sf(TS.body, selected ? .semibold : .regular)
             }
             .frame(width: 120 * ts, height: 96 * ts)
