@@ -38,7 +38,7 @@ final class AudioWatcher: ObservableObject {
     // MARK: Core Audio
 
     /// Programme mit laufender Tonausgabe, ohne TonBlick selbst und ohne Systemtöne
-    static func activeOutputs() -> [String] {
+    @MainActor static func activeOutputs() -> [String] {
         guard #available(macOS 14.2, *) else { return [] }
         let me = ProcessInfo.processInfo.processIdentifier
         var names: [String] = []
@@ -87,7 +87,18 @@ final class AudioWatcher: ObservableObject {
 
     /// Lesbarer Name. Browser spielen Ton über Hilfsprogramme ab (Chrome Helper, WebKit),
     /// darum wird über den Anfang der Bundle-ID das eigentliche Programm gesucht.
-    private static func appName(pid: pid_t, bundle: String) -> String {
+    /// Namen je Prozess merken: runningApplications jede Sekunde abzufragen kostete merklich Rechenzeit
+    @MainActor private static var names: [pid_t: String] = [:]
+
+    @MainActor private static func appName(pid: pid_t, bundle: String) -> String {
+        if let n = names[pid] { return n }
+        if names.count > 100 { names.removeAll() }
+        let n = lookupName(pid: pid, bundle: bundle)
+        names[pid] = n
+        return n
+    }
+
+    private static func lookupName(pid: pid_t, bundle: String) -> String {
         if bundle.hasPrefix("com.apple.WebKit") { return "Safari" }
         let own = NSRunningApplication(processIdentifier: pid)
         if let own, own.activationPolicy == .regular, let n = own.localizedName { return n }

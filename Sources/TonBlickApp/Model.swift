@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let appName = "TonBlick"
-let appVersion = "1.2.2"
+let appVersion = "1.3.0"
 
 /// Schreibt Zeilen ans Log ~/Library/Logs/TonBlick.log
 enum Log {
@@ -26,8 +26,10 @@ enum Log {
 
 /// Welches Symbol oben in der Leiste steht
 enum MenuSymbol: String, CaseIterable {
-    case record, wave
-    var title: String { self == .record ? "Schallplatte" : "Schallwelle" }
+    case record, wave, meter
+    var title: String {
+        switch self { case .record: "Schallplatte"; case .wave: "Schallwelle"; case .meter: "Echter Pegel" }
+    }
 }
 
 /// Was ohne Ton zu sehen ist
@@ -58,6 +60,8 @@ final class Prefs: ObservableObject {
     @Published var coverColor: Bool { didSet { d.set(coverColor, forKey: "coverColor") } }
     /// Kleines Cover links neben dem Symbol in der Kapsel
     @Published var showCover: Bool { didSet { d.set(showCover, forKey: "showCover") } }
+    /// Titel als Laufschrift in der Kapsel
+    @Published var showTitle: Bool { didSet { d.set(showTitle, forKey: "showTitle") } }
     @Published var loginStart: Bool {
         didSet {
             guard loginStart != oldValue else { return }
@@ -72,6 +76,7 @@ final class Prefs: ObservableObject {
         background = d.object(forKey: "background") as? Bool ?? true
         coverColor = d.object(forKey: "coverColor") as? Bool ?? true
         showCover = d.object(forKey: "showCover") as? Bool ?? true
+        showTitle = d.object(forKey: "showTitle") as? Bool ?? true
         loginStart = d.object(forKey: "loginStart") as? Bool ?? true
     }
 

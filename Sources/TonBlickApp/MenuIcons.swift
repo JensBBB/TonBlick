@@ -12,19 +12,24 @@ enum MenuIcons {
     /// Mit `background` liegt das Symbol farbig in einer dunklen Kapsel (wie die Live-Aktivität von macOS),
     /// sonst als Vorlage, die macOS passend zu hell/dunkel färbt.
     @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool, tint: NSColor? = nil,
-                                 cover: NSImage? = nil) -> NSImage {
+                                 cover: NSImage? = nil, levels: [Double]? = nil, title: String? = nil, scroll: CGFloat = 0) -> NSImage {
         let cover = background ? cover : nil
+        let title = background ? title : nil
+        // Pegel und Laufschrift ändern sich laufend: diese Bilder nicht aufheben
+        let cacheable = levels == nil && title == nil
         let f = playing && !still ? frame % frames : 0
         let tintKey = tint.map { String(format: "%.2f%.2f%.2f", $0.redComponent, $0.greenComponent, $0.blueComponent) } ?? "-"
         let coverKey = cover.map { "\(ObjectIdentifier($0).hashValue)" } ?? "-"
         let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)-\(coverKey)"
         // Nur die Bilder der aktuellen Farbe behalten, sonst wächst der Vorrat mit jedem Cover
         if cache.count > 200 { cache.removeAll() }
-        if let img = cache[key] { return img }
+        if cacheable, let img = cache[key] { return img }
         let phase = Double(f) / Double(frames) * 2   // Schallplatte: 24 Bilder = eine volle Drehung des Glanzes
         // Mit Cover links ein kleines Bild, rechts daneben das Symbol
         // Rand 12, Cover 15, Abstand 8, Symbol 17, Rand 12: das Cover liegt ganz innerhalb der Rundung
-        let size = background ? NSSize(width: cover == nil ? 48 : 64, height: 24) : NSSize(width: 17, height: 17)
+        // Mit Titel: dahinter Abstand 8 und ein Textfeld fester Breite, in dem langer Text durchläuft
+        var size = background ? NSSize(width: cover == nil ? 48 : 64, height: 24) : NSSize(width: 17, height: 17)
+        if title != nil { size.width += 8 + titleWidth }
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
@@ -36,7 +41,7 @@ enum MenuIcons {
             // Ecken nicht ganz rund (Wunsch des Nutzers), Radius 9 statt halber Höhe
             NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 9, yRadius: 9).fill()
             let inner: CGFloat = 17
-            let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner)
+            let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner, levels: levels)
             let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1)) : NSColor(white: 1, alpha: 0.8)
             let tinted = NSImage(size: sym.size, flipped: false) { r in
                 sym.draw(in: r)
@@ -57,19 +62,63 @@ enum MenuIcons {
                 symX = r.maxX + 8
             }
             tinted.draw(in: NSRect(x: symX, y: (size.height - inner) / 2, width: inner, height: inner))
+            if let title {
+                let box = NSRect(x: symX + inner + 8, y: 0, width: titleWidth, height: size.height)
+                drawTitle(title, in: box, scroll: scroll, playing: playing)
+            }
         } else {
-            image(symbol, phase: phase, playing: playing, still: still).draw(in: NSRect(origin: .zero, size: size))
+            image(symbol, phase: phase, playing: playing, still: still, levels: levels).draw(in: NSRect(origin: .zero, size: size))
         }
         NSGraphicsContext.restoreGraphicsState()
         let img = NSImage(size: size)
         img.addRepresentation(rep)
         img.isTemplate = !background
         img.accessibilityDescription = playing ? "\(appName): Ton läuft" : appName
-        cache[key] = img
+        if cacheable { cache[key] = img }
         return img
     }
 
-    @MainActor static func image(_ symbol: MenuSymbol, phase: Double, playing: Bool, still: Bool = false, size: CGFloat = 17) -> NSImage {
+    // MARK: Laufschrift
+
+    static let titleWidth: CGFloat = 130
+    /// Abstand zwischen Ende und neuem Anfang der Laufschrift
+    static let titleGap = "     •     "
+
+    static func titleAttributes(playing: Bool) -> [NSAttributedString.Key: Any] {
+        [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor(white: 1, alpha: playing ? 0.92 : 0.6)]
+    }
+
+    /// Breite des Titels in Punkten (passt er ins Feld, läuft nichts)
+    static func titleLength(_ title: String) -> CGFloat {
+        (title as NSString).size(withAttributes: titleAttributes(playing: true)).width
+    }
+
+    private static func drawTitle(_ title: String, in box: NSRect, scroll: CGFloat, playing: Bool) {
+        let attrs = titleAttributes(playing: playing)
+        let len = titleLength(title)
+        // Eigene Ebene: die weichen Kanten radieren nur den Text aus, nicht die Kapsel darunter
+        let layer = NSImage(size: box.size, flipped: false) { r in
+            let y = (r.height - (title as NSString).size(withAttributes: attrs).height) / 2
+            if len <= r.width {
+                (title as NSString).draw(at: NSPoint(x: 0, y: y), withAttributes: attrs)
+            } else {
+                // Text, Lücke, Text: so läuft der Anfang nahtlos wieder herein
+                ((title + titleGap + title) as NSString).draw(at: NSPoint(x: -scroll, y: y), withAttributes: attrs)
+                if let ctx = NSGraphicsContext.current {
+                    let fade: CGFloat = 8
+                    ctx.compositingOperation = .destinationOut
+                    NSGradient(colors: [.black, .clear])?.draw(in: NSRect(x: 0, y: 0, width: fade, height: r.height), angle: 0)
+                    NSGradient(colors: [.clear, .black])?.draw(in: NSRect(x: r.width - fade, y: 0, width: fade, height: r.height), angle: 0)
+                    ctx.compositingOperation = .sourceOver
+                }
+            }
+            return true
+        }
+        layer.draw(in: box)
+    }
+
+    @MainActor static func image(_ symbol: MenuSymbol, phase: Double, playing: Bool, still: Bool = false, size: CGFloat = 17,
+                                 levels: [Double]? = nil) -> NSImage {
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
             guard let ctx = NSGraphicsContext.current else { return true }
             // In Einheiten von 17 zeichnen, auf die gewünschte Größe gestreckt
@@ -77,6 +126,10 @@ enum MenuIcons {
             switch symbol {
             case .record: drawRecord(ctx, angle: -phase * .pi, shine: playing)
             case .wave: drawWave(heights: waveHeights(phase: phase, playing: playing, still: still))
+            case .meter:
+                // Echte Höhen vom Pegel; ohne (Vorschau, Freigabe fehlt) wie die Welle
+                if let levels, playing { drawWave(heights: levels.map { 0.12 + 0.88 * $0 }) }
+                else { drawWave(heights: waveHeights(phase: phase, playing: playing, still: still)) }
             }
             return true
         }

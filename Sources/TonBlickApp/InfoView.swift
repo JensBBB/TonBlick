@@ -2,6 +2,10 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.3.0", "19.12.2026", [
+        "Neues Symbol „Echter Pegel“: fünf Balken folgen der laufenden Musik, Bass links, Höhen rechts. macOS fragt dafür einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“.",
+        "Titel als Laufschrift: Die Kapsel wird breiter und zeigt Künstler und Titel; lange Namen laufen bei jedem neuen Stück zweimal durch und bleiben dann am Anfang stehen (spart Rechenzeit). Abschaltbar unter Einstellungen › Anzeige.",
+    ]),
     ("1.2.2", "19.12.2026", ["Die Knöpfe Zurück, Pause/Weiter und Vor im Feld wirken jetzt."]),
     ("1.2.1", "19.12.2026", ["Einstellungen lassen sich wieder über das Menü öffnen."]),
     ("1.2.0", "19.12.2026", [

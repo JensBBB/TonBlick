@@ -40,6 +40,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>LSUIElement</key><true/>
+  <key>NSAudioCaptureUsageDescription</key><string>TonBlick hört den Ton des Macs mit, damit der Pegel in der Menüleiste zur Musik tanzt. Es wird nichts aufgenommen oder gespeichert.</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>

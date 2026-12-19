@@ -34,12 +34,13 @@ private struct DisplayPane: View {
                     ForEach(MenuSymbol.allCases, id: \.self) { s in SymbolTile(symbol: s, selected: prefs.symbol == s) { prefs.symbol = s } }
                 }
                 .padding(.vertical, 4)
-                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still.")
+                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still. Der echte Pegel folgt der Musik (Bass links, Höhen rechts); dafür fragt macOS einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“. TonBlick hört nur mit und speichert nichts.")
                     .sf(TS.caption).foregroundStyle(.secondary)
                 Toggle("Mit dunklem Hintergrund", isOn: $prefs.background)
                 Toggle("Farbe aus dem Cover übernehmen", isOn: $prefs.coverColor).disabled(!prefs.background)
                 Toggle("Cover neben dem Symbol zeigen", isOn: $prefs.showCover).disabled(!prefs.background)
-                Text("Das Symbol steht in einer dunklen Kapsel wie die Live-Aktivität von macOS. Beim Abspielen nimmt es die kräftigste Farbe des Covers an, ohne Cover Moos; links daneben steht auf Wunsch das Cover. Beides geht nur mit Kapsel.")
+                Toggle("Titel als Laufschrift zeigen", isOn: $prefs.showTitle).disabled(!prefs.background)
+                Text("Das Symbol steht in einer dunklen Kapsel wie die Live-Aktivität von macOS. Beim Abspielen nimmt es die kräftigste Farbe des Covers an, ohne Cover Moos; links daneben steht auf Wunsch das Cover, rechts der Titel, der bei langen Namen bei jedem neuen Stück zweimal durchläuft und dann stehen bleibt. Das alles geht nur mit Kapsel.")
                     .sf(TS.caption).foregroundStyle(.secondary)
             }
             Section("Bewegung") {
@@ -83,7 +84,7 @@ private struct SymbolTile: View {
                 .frame(width: 44, height: 44)
                 Text(symbol.title).sf(TS.body, selected ? .semibold : .regular)
             }
-            .frame(width: 130 * ts, height: 96 * ts)
+            .frame(width: 120 * ts, height: 96 * ts)
             .background(RoundedRectangle(cornerRadius: 12).fill(selected ? Palette.accent.opacity(0.14) : Color.secondary.opacity(0.08)))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? Palette.accent : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1))
             .contentShape(Rectangle())

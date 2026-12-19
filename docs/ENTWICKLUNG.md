@@ -13,12 +13,13 @@ LaunchAgent `local.tonblick` (nur aus `/Applications`).
 | `StatusIcon.swift` | `NSStatusItem` direkt über AppKit (Linksklick Feld, Rechtsklick Menü), Taktgeber nur bei Ton. |
 | `MenuIcons.swift` | Schallplatte/Schallwelle selbst gezeichnet (kein passendes SF Symbol), 24 Bilder je Runde vorgerastert. |
 | `NowPlayingPanel.swift` | SwiftUI-Feld im `NSPopover`. |
+| `LevelMeter.swift` | Echter Pegel: Core-Audio-Tap (`CATapDescription`, ab 14.2) in einem privaten Aggregatgerät, FFT (vDSP) in 5 Bänder, selbstregelnde Verstärkung. Läuft nur, solange der Pegel zu sehen ist. Freigabe „Bildschirm- und Systemaudioaufnahme“ (`NSAudioCaptureUsageDescription`); kommt nichts an, zeichnet er wie die Welle. |
 
 ## Fallstricke
 
 - **Rechenlast**: Jedes neue Bild in der Menüleiste kostet unter macOS 27 ein Layout und eine Aufnahme des
-  Symbols. Darum 6 Bilder pro Sekunde, `MenuBarExtra` vermieden (baute die SwiftUI-Beschriftung je Bild neu)
-  und Bilder vorgerastert. Etwa 7 % beim Abspielen, ohne Ton nichts außer der Abfrage jede Sekunde.
+  Symbols, und zwar je Bildschirm einzeln (`_updateReplicants`). Darum 6 Bilder pro Sekunde (Pegel und Laufschrift 8), `MenuBarExtra` vermieden (baute die SwiftUI-Beschriftung je Bild neu)
+  und Bilder vorgerastert. Etwa 7 % beim Abspielen, mit Pegel und Laufschrift etwa 14 %, ohne Ton nichts außer der Abfrage jede Sekunde.
 - Ein geschlossenes SwiftUI-Einstellungsfenster lebt weiter: eine `TimelineView` darin zeichnet ohne `paused`
   dauernd weiter (kostete 8 %). Die Vorschau bewegt sich darum nur beim Zeigen.
 - `shared` nicht in Combine-Abos im eigenen `init` benutzen: der erste Wert kommt sofort, `dispatch_once` stürzt ab.
