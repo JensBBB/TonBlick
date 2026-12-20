@@ -70,7 +70,7 @@ final class StatusIcon: NSObject, NSMenuDelegate, NSPopoverDelegate {
         timer?.invalidate(); timer = nil
         let animate = watcher.playing && !reduceMotion && item != nil
         // Echter Pegel nur, solange er zu sehen ist (der Tap hört sonst unnötig mit): im Symbol oder im offenen Feld
-        let meter = (animate && prefs.symbol == .meter) || (Visibility.shared.panel && watcher.playing)
+        let meter = (animate && prefs.symbol.usesMeter) || (Visibility.shared.panel && watcher.playing)
         if meter { LevelMeter.shared.start() } else { LevelMeter.shared.stop() }
         if animate {
             // Pegel mit 6 Bildern wie Platte und Welle (Wunsch des Nutzers: lieber sparsam); nur die Laufschrift braucht 8
@@ -121,13 +121,17 @@ final class StatusIcon: NSObject, NSMenuDelegate, NSPopoverDelegate {
     /// Höhen vom echten Pegel; kommt dauerhaft nichts an (Freigabe fehlt), zeichnet das Symbol wie die Welle
     private var meterLevels: [Double]? {
         let m = LevelMeter.shared
-        guard prefs.symbol == .meter, m.running else { return nil }
+        guard prefs.symbol.usesMeter, m.running else { return nil }
         if Date().timeIntervalSince(m.lastSignal) > 4 {
             if !meterWarned, watcher.playing, Date().timeIntervalSince(m.startedAt) > 8 {
                 meterWarned = true
                 Log.write("Pegel: es kommt kein Ton an – vermutlich fehlt die Freigabe „Bildschirm- und Systemaudioaufnahme“.")
             }
             return nil
+        }
+        if prefs.symbol == .stereo {
+            let s = m.stereoLevels
+            return [s.left, s.right, s.peakLeft, s.peakRight]
         }
         return m.levels
     }

@@ -41,7 +41,7 @@ private struct DisplayPane: View {
                     ForEach(Tempo.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still. Der echte Pegel folgt der Musik mit neun Balken (Bass links, Höhen rechts); dafür fragt macOS einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“. TonBlick hört nur mit und speichert nichts.")
+                Text("Spielt der Mac Ton ab, ob Musik, Video im Browser oder Anruf, bewegt sich das Symbol. Ohne Ton steht es still. Der echte Pegel folgt der Musik mit neun Balken (Bass links, Höhen rechts), der Stereo-Pegel zeigt links und rechts als zwei Balken in Grün, Gelb und Rot; dafür fragt macOS einmal nach der Freigabe „Bildschirm- und Systemaudioaufnahme“. TonBlick hört nur mit und speichert nichts.")
                     .sf(TS.caption).foregroundStyle(.secondary)
                 Toggle("Mit dunklem Hintergrund", isOn: $prefs.background)
                 Toggle("Farbe aus dem Cover übernehmen", isOn: $prefs.coverColor).disabled(!prefs.background)
@@ -101,7 +101,7 @@ private struct SymbolTile: View {
                 }
             }
             .padding(10)
-            .frame(width: 150 * ts)
+            .frame(width: 128 * ts)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? Palette.accent.opacity(0.14) : Color.secondary.opacity(0.08)))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(selected ? Palette.accent : Color.primary.opacity(0.08), lineWidth: selected ? 2 : 1))

@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.5.0", "20.12.2026", ["Neues Symbol „Stereo-Pegel“: links und rechts als zwei Balken in Grün, Gelb und Rot, mit Spitzenmarke, direkt in der Menüleiste."]),
     ("1.4.0", "20.12.2026", [
         "Feld: großes Cover (96 Punkte) mit weichem Schatten und feinem Rand, das beim Abspielen leicht atmet.",
         "Lange Titel laufen langsam durch, der Interpret steht in der Coverfarbe, die Quelle als Plakette mit dem Symbol des Programms.",

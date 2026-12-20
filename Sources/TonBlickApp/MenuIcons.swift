@@ -4,7 +4,9 @@ import AppKit
 /// Schallplatte und Schallwelle gibt es nicht als SF Symbol, darum selbst gezeichnet (wie in AudioGrabber).
 extension MenuSymbol {
     /// Breite des Symbols in Punkten bei 17 Punkten Höhe
-    var width: CGFloat { self == .meter ? 24 : 17 }
+    var width: CGFloat { self == .meter || self == .stereo ? 24 : 17 }
+    /// Braucht den echten Pegel (Tap auf den Systemton)
+    var usesMeter: Bool { self == .meter || self == .stereo }
 }
 
 enum MenuIcons {
@@ -55,10 +57,19 @@ enum MenuIcons {
             // Angehalten: blasser, und statt des Symbols ein Pause-Zeichen
             let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1))
                                 : NSColor(white: 1, alpha: paused ? 0.55 : 0.8)
+            // Stereo-Pegel beim Abspielen in seinen eigenen Farben (grün, gelb, rot), sonst einfarbig
+            let colored = symbol == .stereo && playing && !paused
             let tinted = NSImage(size: sym.size, flipped: false) { r in
                 if paused { drawPause(in: r) } else { sym.draw(in: r) }
-                color.set()
-                r.fill(using: .sourceAtop)
+                if colored {
+                    let g = NSGradient(colorsAndLocations: (.systemGreen, 0), (.systemGreen, 0.6), (.systemYellow, 0.8), (.systemRed, 1))!
+                    NSGraphicsContext.current?.compositingOperation = .sourceAtop
+                    g.draw(in: r, angle: 0)
+                    NSGraphicsContext.current?.compositingOperation = .sourceOver
+                } else {
+                    color.set()
+                    r.fill(using: .sourceAtop)
+                }
                 return true
             }
             // Mit Titel alles links ausrichten (Rand 12), sonst das Symbol mittig
@@ -162,6 +173,10 @@ enum MenuIcons {
                 // Echte Höhen vom Pegel; ohne (Vorschau, Freigabe fehlt) wie die Welle
                 if let levels, playing { drawWave(heights: levels.map { 0.12 + 0.88 * $0 }, width: symbol.width) }
                 else { drawWave(heights: meterHeights(phase: phase, playing: playing, still: still), width: symbol.width) }
+            case .stereo:
+                // levels = [links, rechts, Spitze links, Spitze rechts]; ohne echte Werte nach Gefühl
+                let v = levels.flatMap { $0.count == 4 && playing ? $0 : nil } ?? stereoGuess(phase: phase, playing: playing, still: still)
+                drawStereo(v, width: symbol.width)
             }
             return true
         }
@@ -207,6 +222,29 @@ enum MenuIcons {
             NSBezierPath(roundedRect: NSRect(x: x, y: (17 - bar) / 2, width: w, height: bar), xRadius: w / 2, yRadius: w / 2).fill()
             x += w + gap
         }
+    }
+
+    /// Zwei waagerechte Balken übereinander (oben links, unten rechts) mit Spitzenmarke
+    private static func drawStereo(_ v: [Double], width: CGFloat) {
+        NSColor.black.setFill()
+        let h: CGFloat = 4.6, x0: CGFloat = 1, full = width - 2
+        for (k, y) in [CGFloat(9.6), 2.8].enumerated() {
+            // Leerer Balken als feine Linie, damit die Form auch bei Stille erkennbar bleibt
+            NSColor.black.withAlphaComponent(0.28).setFill()
+            NSBezierPath(roundedRect: NSRect(x: x0, y: y, width: full, height: h), xRadius: h / 2, yRadius: h / 2).fill()
+            NSColor.black.setFill()
+            let w = max(h, full * CGFloat(min(1, max(0, v[k]))))
+            NSBezierPath(roundedRect: NSRect(x: x0, y: y, width: w, height: h), xRadius: h / 2, yRadius: h / 2).fill()
+            let p = CGFloat(min(1, max(0, v[k + 2])))
+            if p > 0.05 { NSBezierPath(rect: NSRect(x: x0 + max(0, full * p - 1.4), y: y - 0.6, width: 1.4, height: h + 1.2)).fill() }
+        }
+    }
+
+    private static func stereoGuess(phase: Double, playing: Bool, still: Bool) -> [Double] {
+        guard playing else { return [0.25, 0.2, 0, 0] }
+        if still { return [0.7, 0.65, 0.8, 0.75] }
+        let l = 0.35 + 0.5 * abs(sin(phase * 2 * .pi)), r = 0.35 + 0.5 * abs(sin(phase * 3 * .pi / 2 + 0.7))
+        return [l, r, min(1, l + 0.1), min(1, r + 0.1)]
     }
 
     /// Neun Balken nach Gefühl (Vorschau, oder wenn die Freigabe fehlt)

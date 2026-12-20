@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 let appName = "TonBlick"
-let appVersion = "1.4.0"
+let appVersion = "1.5.0"
 
 /// Schreibt Zeilen ans Log ~/Library/Logs/TonBlick.log
 enum Log {
@@ -26,9 +26,9 @@ enum Log {
 
 /// Welches Symbol oben in der Leiste steht
 enum MenuSymbol: String, CaseIterable {
-    case record, wave, meter
+    case record, wave, meter, stereo
     var title: String {
-        switch self { case .record: "Schallplatte"; case .wave: "Schallwelle"; case .meter: "Echter Pegel" }
+        switch self { case .record: "Schallplatte"; case .wave: "Schallwelle"; case .meter: "Echter Pegel"; case .stereo: "Stereo-Pegel" }
     }
 }
 
