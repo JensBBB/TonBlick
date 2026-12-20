@@ -8,8 +8,8 @@ let package = Package(
         .executable(name: "TonBlick", targets: ["TonBlickApp"]),
     ],
     dependencies: [
-        // Gemeinsame Bausteine der Oberfläche (StyleGuide)
-        .package(path: "../Baukasten"),
+        // Gemeinsame Bausteine der Oberfläche; Kopie in Vendor/, damit das Repo für sich allein baut
+        .package(path: "Vendor/Baukasten"),
     ],
     targets: [
         // Die App (SwiftUI, nur Menüleiste); Bundle bauen mit ./build.sh

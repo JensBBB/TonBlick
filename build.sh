@@ -10,6 +10,11 @@ VERSION=$(sed -n 's/^let appVersion = "\(.*\)"/\1/p' Sources/TonBlickApp/Model.s
 BUILD_NR=$(date +%Y%m%d%H%M)
 BUNDLE_ID=local.tonblick
 
+# Liegt der gemeinsame Baukasten daneben (Entwicklung), die Kopie in Vendor/ auf seinen Stand bringen
+if [ -d ../Baukasten/Sources ]; then
+  rsync -a --delete ../Baukasten/Sources ../Baukasten/Package.swift Vendor/Baukasten/
+fi
+
 swift build -c release --arch arm64 --product TonBlick
 BIN="$(swift build -c release --arch arm64 --show-bin-path)"
 
@@ -78,7 +83,7 @@ if [ "$ACTION" = "install" ]; then
   echo "Installiert: $DEST"
 fi
 
-# Immer genau eine aktuelle Zip im build-Ordner (zum Mitnehmen über die NAS aufs MacBook)
+# Immer genau eine aktuelle Zip im build-Ordner (zum Weitergeben, z. B. als GitHub-Release)
 if [ "$ACTION" = "install" ]; then
   rm -f build/TonBlick-*.zip
   ditto -c -k --keepParent "build/TonBlick.app" "build/TonBlick-$VERSION.zip"
