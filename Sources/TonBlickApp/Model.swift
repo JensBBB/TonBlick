@@ -100,6 +100,8 @@ enum LoginItem {
             if on {
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
                 let plist: [String: Any] = ["Label": "local.tonblick", "RunAtLoad": true,
+                                            // Ohne diesen Schlüssel zeigt macOS unter „Im Hintergrund erlauben“ nur „open“ statt Name und Symbol der App
+                                            "AssociatedBundleIdentifiers": [Bundle.main.bundleIdentifier ?? ""],
                                             "ProgramArguments": ["/usr/bin/open", "-g", "-a", "/Applications/TonBlick.app", "--args", "--hidden"]]
                 try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: file, options: .atomic)
             } else if FileManager.default.fileExists(atPath: file.path) {
