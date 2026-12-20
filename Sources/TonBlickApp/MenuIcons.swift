@@ -17,15 +17,17 @@ enum MenuIcons {
     /// Mit `background` liegt das Symbol farbig in einer dunklen Kapsel (wie die Live-Aktivität von macOS),
     /// sonst als Vorlage, die macOS passend zu hell/dunkel färbt.
     @MainActor static func frame(_ symbol: MenuSymbol, _ frame: Int, playing: Bool, still: Bool, background: Bool, tint: NSColor? = nil,
-                                 cover: NSImage? = nil, levels: [Double]? = nil, title: String? = nil, scroll: CGFloat = 0) -> NSImage {
+                                 cover: NSImage? = nil, levels: [Double]? = nil, title: String? = nil, scroll: CGFloat = 0,
+                                 paused: Bool = false) -> NSImage {
         let cover = background ? cover : nil
+        let paused = background && paused && !playing
         let title = background ? title : nil
         // Pegel und Laufschrift ändern sich laufend: diese Bilder nicht aufheben
         let cacheable = levels == nil && title == nil
         let f = playing && !still ? frame % frames : 0
         let tintKey = tint.map { String(format: "%.2f%.2f%.2f", $0.redComponent, $0.greenComponent, $0.blueComponent) } ?? "-"
         let coverKey = cover.map { "\(ObjectIdentifier($0).hashValue)" } ?? "-"
-        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)-\(coverKey)"
+        let key = "\(symbol.rawValue)-\(f)-\(playing)-\(still)-\(background)-\(tintKey)-\(coverKey)-\(paused)"
         // Nur die Bilder der aktuellen Farbe behalten, sonst wächst der Vorrat mit jedem Cover
         if cache.count > 200 { cache.removeAll() }
         if cacheable, let img = cache[key] { return img }
@@ -50,9 +52,11 @@ enum MenuIcons {
             NSBezierPath(roundedRect: NSRect(origin: .zero, size: size), xRadius: 7, yRadius: 7).fill()
             let inner: CGFloat = 17
             let sym = image(symbol, phase: phase, playing: playing, still: still, size: inner, levels: levels)
-            let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1)) : NSColor(white: 1, alpha: 0.8)
+            // Angehalten: blasser, und statt des Symbols ein Pause-Zeichen
+            let color = playing ? (tint ?? NSColor(red: 0.66, green: 0.73, blue: 0.32, alpha: 1))
+                                : NSColor(white: 1, alpha: paused ? 0.55 : 0.8)
             let tinted = NSImage(size: sym.size, flipped: false) { r in
-                sym.draw(in: r)
+                if paused { drawPause(in: r) } else { sym.draw(in: r) }
                 color.set()
                 r.fill(using: .sourceAtop)
                 return true
@@ -66,14 +70,15 @@ enum MenuIcons {
                 // Seitenverhältnis halten, mittig beschneiden (Videobilder sind breit)
                 let cs = cover.size, side = min(cs.width, cs.height)
                 cover.draw(in: r, from: NSRect(x: (cs.width - side) / 2, y: (cs.height - side) / 2, width: side, height: side),
-                           operation: .sourceOver, fraction: playing ? 1 : 0.6)
+                           operation: .sourceOver, fraction: playing ? 1 : (paused ? 0.45 : 0.6))
                 NSGraphicsContext.restoreGraphicsState()
                 symX = r.maxX + 8
             }
-            tinted.draw(in: NSRect(x: symX, y: (size.height - inner) / 2, width: symW, height: inner))
+            // Auf ganze Bildpunkte gelegt (Retina: halbe Punkte), damit nichts verschwimmt
+            tinted.draw(in: NSRect(x: (symX * 2).rounded() / 2, y: ((size.height - inner) / 2 * 2).rounded() / 2, width: symW, height: inner))
             if let title {
                 let box = NSRect(x: symX + symW + 8, y: 0, width: titleWidth, height: size.height)
-                drawTitle(title, in: box, scroll: scroll, playing: playing)
+                drawTitle(title, in: box, scroll: scroll, playing: playing, paused: paused)
             }
         } else {
             image(symbol, phase: phase, playing: playing, still: still, levels: levels).draw(in: NSRect(origin: .zero, size: size))
@@ -93,8 +98,18 @@ enum MenuIcons {
     /// Abstand zwischen Ende und neuem Anfang der Laufschrift
     static let titleGap = "     •     "
 
-    static func titleAttributes(playing: Bool) -> [NSAttributedString.Key: Any] {
-        [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor(white: 1, alpha: playing ? 0.92 : 0.6)]
+    static func titleAttributes(playing: Bool, paused: Bool = false) -> [NSAttributedString.Key: Any] {
+        [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor(white: 1, alpha: playing ? 0.92 : (paused ? 0.5 : 0.6))]
+    }
+
+    /// Zwei runde Balken als Pause-Zeichen, mittig im Symbolfeld
+    private static func drawPause(in r: NSRect) {
+        NSColor.black.setFill()
+        let h = r.height * 0.56, w = r.height * 0.17, gap = r.height * 0.16
+        let x = r.midX - w - gap / 2, y = r.midY - h / 2
+        for bx in [x, x + w + gap] {
+            NSBezierPath(roundedRect: NSRect(x: bx, y: y, width: w, height: h), xRadius: w / 2, yRadius: w / 2).fill()
+        }
     }
 
     /// Breite des Titels in Punkten (passt er ins Feld, läuft nichts)
@@ -102,21 +117,28 @@ enum MenuIcons {
         (title as NSString).size(withAttributes: titleAttributes(playing: true)).width
     }
 
-    private static func drawTitle(_ title: String, in box: NSRect, scroll: CGFloat, playing: Bool) {
-        let attrs = titleAttributes(playing: playing)
+    private static func drawTitle(_ title: String, in box: NSRect, scroll: CGFloat, playing: Bool, paused: Bool) {
+        let attrs = titleAttributes(playing: playing, paused: paused)
         let len = titleLength(title)
         // Eigene Ebene: die weichen Kanten radieren nur den Text aus, nicht die Kapsel darunter
         let layer = NSImage(size: box.size, flipped: false) { r in
-            let y = (r.height - (title as NSString).size(withAttributes: attrs).height) / 2
+            // Auf die Versalhöhe mittig gesetzt (wirkt neben Symbol und Cover gerade), auf halbe Punkte gerundet
+            let font = NSFont.systemFont(ofSize: 12, weight: .medium)
+            let baseline = ((r.height - font.capHeight) / 2 * 2).rounded() / 2
+            let y = baseline + font.descender
             if len <= r.width {
                 (title as NSString).draw(at: NSPoint(x: 0, y: y), withAttributes: attrs)
             } else {
                 // Text, Lücke, Text: so läuft der Anfang nahtlos wieder herein
                 ((title + titleGap + title) as NSString).draw(at: NSPoint(x: -scroll, y: y), withAttributes: attrs)
                 if let ctx = NSGraphicsContext.current {
-                    let fade: CGFloat = 8
+                    // Weich ausgeblendet: rechts immer, links erst, sobald der Text losläuft
+                    let fade: CGFloat = 14
+                    let left = min(fade, scroll)
                     ctx.compositingOperation = .destinationOut
-                    NSGradient(colors: [.black, .clear])?.draw(in: NSRect(x: 0, y: 0, width: fade, height: r.height), angle: 0)
+                    if left > 0 {
+                        NSGradient(colors: [.black, .clear])?.draw(in: NSRect(x: 0, y: 0, width: left, height: r.height), angle: 0)
+                    }
                     NSGradient(colors: [.clear, .black])?.draw(in: NSRect(x: r.width - fade, y: 0, width: fade, height: r.height), angle: 0)
                     ctx.compositingOperation = .sourceOver
                 }

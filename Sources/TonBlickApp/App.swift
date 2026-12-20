@@ -39,10 +39,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         w.styleMask = [.titled, .closable]
         w.isReleasedWhenClosed = false
         w.center()
+        watchClose(w) { Visibility.shared.settings = false }
         settingsWindow = w
     }
+    Visibility.shared.settings = true
     NSApp.activate(ignoringOtherApps: true)
     settingsWindow?.makeKeyAndOrderFront(nil)
+}
+
+/// Meldet das Schließen eines Fensters (bewegte Vorschauen halten dann an)
+@MainActor private func watchClose(_ w: NSWindow, _ closed: @escaping @MainActor () -> Void) {
+    NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+        MainActor.assumeIsolated { closed() }
+    }
 }
 
 /// Einstellungen mit eingestellter Schriftgröße
@@ -60,8 +69,10 @@ private struct SettingsRoot: View {
         w.styleMask = [.titled, .closable]
         w.isReleasedWhenClosed = false
         w.center()
+        watchClose(w) { Visibility.shared.info = false }
         infoWindow = w
     }
+    Visibility.shared.info = true
     NSApp.activate(ignoringOtherApps: true)
     infoWindow?.makeKeyAndOrderFront(nil)
 }

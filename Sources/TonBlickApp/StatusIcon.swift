@@ -5,7 +5,7 @@ import SwiftUI
 /// Symbol und Menü in der Menüleiste, direkt über AppKit: Bilder setzen kostet so fast nichts,
 /// ein `MenuBarExtra` baute bei jedem Bild die ganze SwiftUI-Beschriftung neu (über 20 % Rechenlast).
 @MainActor
-final class StatusIcon: NSObject, NSMenuDelegate {
+final class StatusIcon: NSObject, NSMenuDelegate, NSPopoverDelegate {
     static let shared = StatusIcon()
     private var item: NSStatusItem?
     private var timer: Timer?
@@ -38,6 +38,7 @@ final class StatusIcon: NSObject, NSMenuDelegate {
         prefs.$symbol.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }.store(in: &bag)
         prefs.$showTitle.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.refresh() } }.store(in: &bag)
         NowPlaying.shared.$track.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.trackChanged() } }.store(in: &bag)
+        NowPlaying.shared.$playing.dropFirst().removeDuplicates().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
         NowPlaying.shared.$coverColor.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
         NowPlaying.shared.$artwork.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
         prefs.$showCover.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.draw() } }.store(in: &bag)
@@ -68,8 +69,9 @@ final class StatusIcon: NSObject, NSMenuDelegate {
         }
         timer?.invalidate(); timer = nil
         let animate = watcher.playing && !reduceMotion && item != nil
-        // Echter Pegel nur, solange er zu sehen ist (der Tap hört sonst unnötig mit)
-        if animate && prefs.symbol == .meter { LevelMeter.shared.start() } else { LevelMeter.shared.stop() }
+        // Echter Pegel nur, solange er zu sehen ist (der Tap hört sonst unnötig mit): im Symbol oder im offenen Feld
+        let meter = (animate && prefs.symbol == .meter) || (Visibility.shared.panel && watcher.playing)
+        if meter { LevelMeter.shared.start() } else { LevelMeter.shared.stop() }
         if animate {
             // Pegel mit 6 Bildern wie Platte und Welle (Wunsch des Nutzers: lieber sparsam); nur die Laufschrift braucht 8
             let fast = scrollActive
@@ -130,11 +132,14 @@ final class StatusIcon: NSObject, NSMenuDelegate {
         return m.levels
     }
 
+    /// Stück angehalten: Titel da, aber kein Ton
+    private var paused: Bool { NowPlaying.shared.track != nil && !NowPlaying.shared.playing && !watcher.playing }
+
     private func draw() {
         let img = MenuIcons.frame(prefs.symbol, Int(step), playing: watcher.playing, still: reduceMotion, background: prefs.background,
                                    tint: prefs.coverColor ? NowPlaying.shared.coverColor?.usingColorSpace(.deviceRGB) : nil,
                                    cover: prefs.showCover ? NowPlaying.shared.artwork : nil,
-                                   levels: meterLevels, title: titleText, scroll: scroll)
+                                   levels: meterLevels, title: titleText, scroll: scroll, paused: paused)
         if item?.button?.image !== img { item?.button?.image = img }
     }
 
@@ -145,6 +150,7 @@ final class StatusIcon: NSObject, NSMenuDelegate {
         let p = NSPopover()
         p.behavior = .transient
         p.animates = true
+        p.delegate = self
         p.contentViewController = NSHostingController(rootView: NowPlayingPanel())
         return p
     }()
@@ -164,6 +170,9 @@ final class StatusIcon: NSObject, NSMenuDelegate {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
     }
+
+    func popoverWillShow(_ notification: Notification) { Visibility.shared.panel = true; refresh() }
+    func popoverDidClose(_ notification: Notification) { Visibility.shared.panel = false; refresh() }
 
     // MARK: Menü
 

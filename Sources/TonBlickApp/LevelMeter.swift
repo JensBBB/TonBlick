@@ -14,6 +14,10 @@ final class LevelMeter: @unchecked Sendable {
     private var bands = [Double](repeating: 0, count: bandCount)
     private var peaks = [Double](repeating: 1e-4, count: bandCount)
     private var samples: [Float] = []
+    /// Stereo-Pegel links/rechts (0…1, echte Lautstärke ohne Regelung) und Spitzenmarken mit Haltezeit
+    private var stereo: [Double] = [0, 0]
+    private var stereoPeak: [Double] = [0, 0]
+    private var peakHold: [Double] = [0, 0]
     private var sampleRate: Double = 48_000
     // 2048 Werte: Bänder im Bass sind sonst nur ein, zwei FFT-Fächer breit
     private let n = 2048
@@ -39,6 +43,12 @@ final class LevelMeter: @unchecked Sendable {
     var levels: [Double] {
         lock.lock(); defer { lock.unlock() }
         return bands
+    }
+
+    /// Stereo-Pegel fürs Feld: links, rechts und die Spitzenmarken (0…1)
+    var stereoLevels: (left: Double, right: Double, peakLeft: Double, peakRight: Double) {
+        lock.lock(); defer { lock.unlock() }
+        return (stereo[0], stereo[1], stereoPeak[0], stereoPeak[1])
     }
 
     // MARK: Starten und Anhalten
@@ -97,7 +107,10 @@ final class LevelMeter: @unchecked Sendable {
         tapID = AudioObjectID(kAudioObjectUnknown)
         if running { Log.write("Pegel angehalten.") }
         running = false
-        lock.lock(); bands = [Double](repeating: 0, count: Self.bandCount); samples.removeAll(); lock.unlock()
+        lock.lock()
+        bands = [Double](repeating: 0, count: Self.bandCount); samples.removeAll()
+        stereo = [0, 0]; stereoPeak = [0, 0]; peakHold = [0, 0]
+        lock.unlock()
     }
 
     // MARK: Auswertung (auf der eigenen Warteschlange)
@@ -108,17 +121,39 @@ final class LevelMeter: @unchecked Sendable {
         let channels = max(1, Int(buf.mNumberChannels))
         let count = Int(buf.mDataByteSize) / MemoryLayout<Float>.size
         let p = data.assumingMemoryBound(to: Float.self)
-        // Kanäle zu Mono mischen (verschränkt abgelegt)
+        // Kanäle zu Mono mischen (verschränkt abgelegt), nebenbei Quadratsummen für links und rechts
         var i = 0
+        var sq: [Float] = [0, 0]
         while i + channels <= count {
             var v: Float = 0
             for c in 0..<channels { v += p[i + c] }
+            sq[0] += p[i] * p[i]
+            let r = p[i + min(1, channels - 1)]
+            sq[1] += r * r
             samples.append(v / Float(channels))
             i += channels
         }
+        let frames = count / channels
+        if frames > 0 { updateStereo(sq, frames: frames) }
         while samples.count >= n {
             analyze(Array(samples.prefix(n)))
             samples.removeFirst(n / 2)   // halb überlappend, so kommen die Balken öfter neu
+        }
+    }
+
+    /// Effektivwert je Kanal in dB, −50…0 dB auf 0…1. Schnell hoch, 1,5 pro Sekunde runter;
+    /// die Spitzenmarke hält eine Sekunde und sinkt dann langsam.
+    private func updateStereo(_ sq: [Float], frames: Int) {
+        let dt = Double(frames) / sampleRate
+        lock.lock(); defer { lock.unlock() }
+        for c in 0..<2 {
+            let rms = sqrt(Double(sq[c]) / Double(frames))
+            let db = 20 * log10(max(rms, 1e-6))
+            let v = min(1, max(0, (db + 50) / 50))
+            stereo[c] = v > stereo[c] ? v : max(v, stereo[c] - dt * 1.5)
+            if stereo[c] >= stereoPeak[c] { stereoPeak[c] = stereo[c]; peakHold[c] = 1 }
+            else if peakHold[c] > 0 { peakHold[c] -= dt }
+            else { stereoPeak[c] = max(stereo[c], stereoPeak[c] - dt * 0.5) }
         }
     }
 
