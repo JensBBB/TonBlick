@@ -92,6 +92,7 @@ struct TonBlickApp: App {
         // Reine Menüleisten-App: offene Fenster nach dem Neustart nicht wiederherstellen
         UserDefaults.standard.register(defaults: ["NSQuitAlwaysKeepsWindows": false])
         Theme.accent = Palette.accent
+        AppearanceStore.applySaved()
         Theme.bad = Palette.bad
     }
 

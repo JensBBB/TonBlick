@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Versionen und Änderungen, neueste zuerst
 let changelog: [(String, String, [String])] = [
+    ("1.6.0", "22.12.2026", ["Hell/Dunkel: Im Menü (Rechtsklick aufs Symbol) unter „Darstellung“ Wie System, Hell oder Dunkel wählen, die Wahl bleibt gespeichert."]),
     ("1.5.0", "20.12.2026", ["Neues Symbol „Stereo-Pegel“: links und rechts als zwei Balken in Grün, Gelb und Rot, mit Spitzenmarke, direkt in der Menüleiste."]),
     ("1.4.0", "20.12.2026", [
         "Feld: großes Cover (96 Punkte) mit weichem Schatten und feinem Rand, das beim Abspielen leicht atmet.",

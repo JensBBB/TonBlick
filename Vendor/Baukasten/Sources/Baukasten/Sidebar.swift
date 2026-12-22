@@ -26,6 +26,13 @@ public struct SettingsRow: View {
     public init() {}
 
     public var body: some View {
+        HStack(spacing: 2) {
+            settings
+            AppearanceButton()
+        }
+    }
+
+    private var settings: some View {
         SettingsLink {
             HStack(spacing: 8) {
                 Image(systemName: "gearshape")

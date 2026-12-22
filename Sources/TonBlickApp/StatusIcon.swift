@@ -187,6 +187,7 @@ final class StatusIcon: NSObject, NSMenuDelegate, NSPopoverDelegate {
         m.addItem(statusLine)
         m.addItem(.separator())
         m.addItem(entry("Einstellungen …", #selector(showSettings), ","))
+        m.addItem(AppearanceMenu.shared.item())
         m.addItem(entry("Über \(appName)", #selector(showInfo), ""))
         m.addItem(.separator())
         m.addItem(entry("\(appName) beenden", #selector(quit), "q"))
