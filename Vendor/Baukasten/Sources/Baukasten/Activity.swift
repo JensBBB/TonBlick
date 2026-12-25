@@ -19,7 +19,7 @@ public struct ActivityGalaxy: View {
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     public var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { tl in
+        ScreenTimeline(minimumInterval: 1 / 30, paused: reduceMotion) { tl in
             let t = reduceMotion ? 0.8 : tl.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in draw(ctx, size, t) }
         }
