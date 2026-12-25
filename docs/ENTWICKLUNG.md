@@ -21,6 +21,8 @@ LaunchAgent `local.tonblick` (nur aus `/Applications`).
 - **Rechenlast**: Jedes neue Bild in der Menüleiste kostet unter macOS 27 ein Layout und eine Aufnahme des
   Symbols, und zwar je Bildschirm einzeln (`_updateReplicants`). Darum 6 Bilder pro Sekunde (nur die laufende Laufschrift 8, höchstens zwei Durchläufe je Stück), `MenuBarExtra` vermieden (baute die SwiftUI-Beschriftung je Bild neu)
   und Bilder vorgerastert. Etwa 7 % beim Abspielen, mit Pegel und Laufschrift etwa 14 %, ohne Ton nichts außer der Abfrage jede Sekunde.
+  Gemessen am 25.12.2026: Fast alles davon ist diese Aufnahme durch macOS, nicht das Zeichnen oder der Ton. Größere Tonpuffer (2048 statt
+  512 Werte) und keine FFT beim Stereo-Pegel brachten nur 11,1 → 10,3 % und wurden verworfen. Weniger Last gibt es nur über weniger Bilder.
 - Ein geschlossenes SwiftUI-Einstellungsfenster lebt weiter: eine `TimelineView` darin zeichnet ohne `paused`
   dauernd weiter (kostete 8 %), und bewegte Bilder unter dem Mauszeiger lassen macOS den Zeiger bei jedem Bild
   neu bauen (mit vergrößertem Zeiger über 30 %). Die Vorschau der Symbole hält darum unter dem Zeiger an.
